@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.android.poptubesballsortpuzzle"
+    namespace = "com.games.poptubes"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.android.poptubesballsortpuzzle"
+        applicationId = "com.games.poptubes"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -37,6 +37,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:game"))
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

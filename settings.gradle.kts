@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Pop tubes ball sort puzzle"
 include(":app")
+include(":core:game")
  
