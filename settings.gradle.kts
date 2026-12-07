@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "poppuzzle"
 include(":app")
+include(":core:game")

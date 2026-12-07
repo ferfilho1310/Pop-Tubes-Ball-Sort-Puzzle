@@ -1,3 +1,23 @@
 <resources>
-    <string name="app_name">poppuzzle</string>
+    <string name="app_name">Pop Tubes</string>
+
+    <string name="play_level">Play · Level %1$d</string>
+    <string name="setting_color_blind">Color-blind mode</string>
+    <string name="setting_haptics">Vibration</string>
+
+    <string name="level_title">Level %1$d</string>
+    <string name="moves_and_par">Moves: %1$d · Goal: %2$d</string>
+    <string name="undo">Undo</string>
+    <string name="undo_count">↶ Undo (%1$d)</string>
+    <string name="restart">Restart</string>
+    <string name="reward_more_undos">▶ +3 undo</string>
+    <string name="reward_extra_tube">▶ +1 tube</string>
+    <string name="reward_skip">▶ Skip</string>
+
+    <string name="stuck_title">No moves left</string>
+    <string name="stuck_message">Undo a move, restart the level or get an extra tube.</string>
+
+    <string name="win_title">Level complete!</string>
+    <string name="win_moves">%1$d moves</string>
+    <string name="next_level">Next level</string>
 </resources>

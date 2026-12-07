@@ -2,46 +2,80 @@ package com.games.poppuzzle
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.games.poppuzzle.ui.theme.PoppuzzleTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.ui.game.GameScreen
+import com.games.poppuzzle.ui.game.GameViewModel
+import com.games.poppuzzle.ui.home.HomeScreen
+import com.games.poppuzzle.ui.theme.BackgroundBrush
+import com.games.poppuzzle.ui.theme.PopTubesTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val rewardedAds = (application as PopTubesApp).container.rewardedAds
         setContent {
-            PoppuzzleTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            PopTubesTheme {
+                PopTubesRoot(
+                    onRewardRequest = { type, grant -> rewardedAds.show(this@MainActivity, type) { grant() } },
+                )
             }
         }
     }
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+private fun PopTubesRoot(
+    onRewardRequest: (RewardType, () -> Unit) -> Unit,
+) {
+    val vm: GameViewModel = viewModel(factory = GameViewModel.Factory)
+    val state by vm.state.collectAsState()
+    var inGame by rememberSaveable { mutableStateOf(false) }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    PoppuzzleTheme {
-        Greeting("Android")
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(BackgroundBrush)
+            .safeDrawingPadding()
+    ) {
+        if (inGame) {
+            BackHandler { inGame = false }
+            GameScreen(
+                state = state,
+                onTubeTapped = vm::onTubeTapped,
+                onBack = { inGame = false },
+                onUndo = vm::undo,
+                onRestart = vm::restart,
+                onNextLevel = vm::nextLevel,
+                onReward = { type -> onRewardRequest(type) { vm.grantReward(type) } },
+            )
+        } else {
+            HomeScreen(
+                level = vm.savedLevel,
+                colorBlind = state.colorBlind,
+                haptics = state.haptics,
+                onPlay = {
+                    vm.play()
+                    inGame = true
+                },
+                onColorBlindChange = vm::setColorBlind,
+                onHapticsChange = vm::setHaptics,
+            )
+        }
     }
 }

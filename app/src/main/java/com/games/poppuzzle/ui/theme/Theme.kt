@@ -1,58 +1,50 @@
 package com.games.poppuzzle.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+/** Cores das bolas, na ordem dos ids de cor do core (0..11). */
+val BallColors = listOf(
+    Color(0xFFE53935), // vermelho
+    Color(0xFF1E88E5), // azul
+    Color(0xFF43A047), // verde
+    Color(0xFFFDD835), // amarelo
+    Color(0xFF8E24AA), // roxo
+    Color(0xFFFB8C00), // laranja
+    Color(0xFF26C6DA), // ciano
+    Color(0xFFF06292), // rosa
+    Color(0xFFAEEA00), // lima
+    Color(0xFF8D6E63), // marrom
+    Color(0xFFECEFF1), // branco
+    Color(0xFF3949AB), // anil
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+/** Símbolos do modo daltônico, um por cor. */
+val BallSymbols = listOf("●", "▲", "■", "◆", "★", "✚", "♥", "♠", "♣", "✿", "✦", "✕")
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+val Pop = Color(0xFFFF4FA3)
+val PopDeep = Color(0xFF2A1458)
+val Night = Color(0xFF120A2E)
+
+val BackgroundBrush = Brush.verticalGradient(listOf(PopDeep, Night))
+
+private val PopTubesColors = darkColorScheme(
+    primary = Pop,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    secondary = Color(0xFF26C6DA),
+    onSecondary = Color(0xFF00242A),
+    background = Night,
+    onBackground = Color.White,
+    surface = Color(0xFF231447),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF34205F),
+    onSurfaceVariant = Color(0xFFD9CCF5),
 )
 
 @Composable
-fun PoppuzzleTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+fun PopTubesTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = PopTubesColors, content = content)
 }
