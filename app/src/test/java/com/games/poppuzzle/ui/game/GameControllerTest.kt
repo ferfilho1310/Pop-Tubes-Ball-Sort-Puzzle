@@ -1,0 +1,154 @@
+package com.games.poppuzzle.ui.game
+
+import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.core.Board
+import com.games.poppuzzle.core.Level
+import com.games.poppuzzle.data.LevelSource
+import com.games.poppuzzle.data.ProgressStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GameControllerTest {
+
+    /** Fase N: um movimento da vitória (tubo 2 -> tubo 0). */
+    private class FakeLevels : LevelSource {
+        override fun level(number: Int) = Level(
+            number = number,
+            par = 1,
+            board = Board.of(listOf(0, 0, 0), listOf(1, 1, 1, 1), listOf(0), emptyList()),
+        )
+    }
+
+    private class FakeProgress(
+        override var currentLevel: Int = 1,
+        override var colorBlind: Boolean = false,
+        override var haptics: Boolean = true,
+    ) : ProgressStore
+
+    private val progress = FakeProgress()
+    private val controller = GameController(FakeLevels(), progress)
+    private val state get() = controller.state.value
+
+    @Test
+    fun startsAtSavedLevel() {
+        val c = GameController(FakeLevels(), FakeProgress(currentLevel = 7))
+        assertEquals(7, c.state.value.levelNumber)
+    }
+
+    @Test
+    fun tapNonEmptyTube_selectsIt_tapAgain_deselects() {
+        controller.onTubeTapped(0)
+        assertEquals(0, state.selected)
+        controller.onTubeTapped(0)
+        assertNull(state.selected)
+    }
+
+    @Test
+    fun tapEmptyOrCompleteTubeFirst_isInvalid() {
+        controller.onTubeTapped(3)
+        assertNull(state.selected)
+        assertEquals(3, state.invalidTap?.tube)
+        controller.onTubeTapped(1)
+        assertEquals(1, state.invalidTap?.tube)
+    }
+
+    @Test
+    fun invalidDestination_shakes_andKeepsSelection() {
+        controller.onTubeTapped(2) // seleciona a bola 0
+        controller.onTubeTapped(1) // tubo cheio
+        assertEquals(2, state.selected)
+        assertEquals(1, state.invalidTap?.tube)
+        assertEquals(0, state.moves)
+    }
+
+    @Test
+    fun winningMove_finishesLevel_savesProgress_andGivesStars() {
+        controller.onTubeTapped(2)
+        controller.onTubeTapped(0)
+        assertTrue(state.isWon)
+        assertEquals(3, state.stars)
+        assertEquals(2, progress.currentLevel)
+        assertEquals(MoveEvent(state.lastMove!!.id, 2, 0, 0), state.lastMove)
+        assertEquals(0, state.completedTube?.tube)
+        assertFalse(state.extraTubeAvailable)
+    }
+
+    @Test
+    fun tapsAfterWin_areIgnored() {
+        controller.onTubeTapped(2)
+        controller.onTubeTapped(0)
+        controller.onTubeTapped(1)
+        assertNull(state.selected)
+    }
+
+    @Test
+    fun nextLevel_loadsFollowingLevel() {
+        controller.onTubeTapped(2)
+        controller.onTubeTapped(0)
+        controller.nextLevel()
+        assertEquals(2, state.levelNumber)
+        assertFalse(state.isWon)
+        assertEquals(0, state.moves)
+    }
+
+    @Test
+    fun undo_revertsMove() {
+        controller.onTubeTapped(2)
+        controller.onTubeTapped(3) // move para o tubo vazio
+        assertEquals(1, state.moves)
+        controller.undo()
+        assertEquals(0, state.moves)
+        assertEquals(2, state.undosLeft)
+    }
+
+    @Test
+    fun rewards_extraTube_moreUndos_andSkip() {
+        controller.grantReward(RewardType.EXTRA_TUBE)
+        assertEquals(5, state.board.size)
+        assertFalse(state.extraTubeAvailable)
+
+        controller.grantReward(RewardType.MORE_UNDOS)
+        assertEquals(6, state.undosLeft)
+
+        controller.grantReward(RewardType.SKIP_LEVEL)
+        assertEquals(2, state.levelNumber)
+        assertEquals(2, progress.currentLevel)
+    }
+
+    @Test
+    fun skip_appearsAfterTwoRestarts() {
+        controller.restart()
+        assertFalse(state.canSkip)
+        controller.restart()
+        assertTrue(state.canSkip)
+    }
+
+    @Test
+    fun play_resumesLevelInProgress() {
+        controller.onTubeTapped(2)
+        controller.onTubeTapped(3)
+        controller.play()
+        assertEquals(1, state.moves)
+    }
+
+    @Test
+    fun settings_arePersisted() {
+        controller.setColorBlind(true)
+        controller.setHaptics(false)
+        assertTrue(progress.colorBlind)
+        assertFalse(progress.haptics)
+        assertTrue(state.colorBlind)
+        assertNotNull(state)
+    }
+
+    @Test
+    fun stars_followPar() {
+        assertEquals(3, GameController.starsFor(10, 10))
+        assertEquals(2, GameController.starsFor(15, 10))
+        assertEquals(1, GameController.starsFor(16, 10))
+    }
+}

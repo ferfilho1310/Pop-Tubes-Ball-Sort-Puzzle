@@ -1,0 +1,188 @@
+package com.games.poppuzzle.ui.game
+
+import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.core.Board
+import com.games.poppuzzle.core.GameSession
+import com.games.poppuzzle.core.REWARDED_UNDOS
+import com.games.poppuzzle.data.LevelSource
+import com.games.poppuzzle.data.ProgressStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Uma bola que acabou de se mover (a tela anima o voo). */
+data class MoveEvent(val id: Long, val from: Int, val to: Int, val color: Int)
+
+/** Algo que aconteceu num tubo: toque inválido (treme) ou tubo completo (brilha). */
+data class TubeEvent(val id: Long, val tube: Int)
+
+data class GameUiState(
+    val levelNumber: Int,
+    val board: Board,
+    val par: Int,
+    val moves: Int = 0,
+    val selected: Int? = null,
+    val undosLeft: Int = 0,
+    val canUndo: Boolean = false,
+    val hasHistory: Boolean = false,
+    val extraTubeAvailable: Boolean = true,
+    val canSkip: Boolean = false,
+    val isWon: Boolean = false,
+    val isStuck: Boolean = false,
+    val stars: Int = 0,
+    val lastMove: MoveEvent? = null,
+    val invalidTap: TubeEvent? = null,
+    val completedTube: TubeEvent? = null,
+    val colorBlind: Boolean = false,
+    val haptics: Boolean = true,
+)
+
+/**
+ * Toda a lógica da tela de jogo, sem dependência de Android, para ser testada com JUnit.
+ * O [GameViewModel] só repassa as chamadas.
+ */
+class GameController(
+    private val levels: LevelSource,
+    private val progress: ProgressStore,
+) {
+    private var session: GameSession
+    private var eventId = 0L
+
+    private val _state: MutableStateFlow<GameUiState>
+    val state: StateFlow<GameUiState>
+
+    init {
+        val level = levels.level(progress.currentLevel)
+        session = GameSession(level.board)
+        _state = MutableStateFlow(
+            GameUiState(
+                levelNumber = level.number,
+                board = level.board,
+                par = level.par,
+                colorBlind = progress.colorBlind,
+                haptics = progress.haptics,
+            ).withSession(session)
+        )
+        state = _state.asStateFlow()
+    }
+
+    /** Fase salva no progresso (a próxima a jogar). */
+    val savedLevel: Int get() = progress.currentLevel
+
+    /** Botão Jogar: continua a fase em andamento ou abre a fase salva. */
+    fun play() {
+        val current = _state.value
+        if (current.levelNumber == progress.currentLevel && !current.isWon) return
+        startLevel()
+    }
+
+    fun startLevel(number: Int = progress.currentLevel) {
+        val level = levels.level(number)
+        session = GameSession(level.board)
+        _state.value = _state.value.copy(
+            levelNumber = level.number,
+            par = level.par,
+            selected = null,
+            isWon = false,
+            stars = 0,
+            lastMove = null,
+            invalidTap = null,
+            completedTube = null,
+        ).withSession(session)
+    }
+
+    fun onTubeTapped(index: Int) {
+        val current = _state.value
+        if (current.isWon || index !in session.board.tubes.indices) return
+        val selected = current.selected
+        val tube = session.board.tubes[index]
+
+        when {
+            selected == null -> {
+                if (tube.isEmpty || tube.isComplete) {
+                    _state.value = current.copy(invalidTap = TubeEvent(++eventId, index))
+                } else {
+                    _state.value = current.copy(selected = index)
+                }
+            }
+
+            selected == index -> _state.value = current.copy(selected = null)
+
+            else -> {
+                val color = session.board.tubes[selected].top
+                if (color != null && session.move(selected, index)) {
+                    val destination = session.board.tubes[index]
+                    val won = session.isWon
+                    if (won) progress.currentLevel = maxOf(progress.currentLevel, current.levelNumber + 1)
+                    _state.value = current.copy(
+                        selected = null,
+                        lastMove = MoveEvent(++eventId, selected, index, color),
+                        completedTube = if (destination.isComplete) TubeEvent(++eventId, index) else current.completedTube,
+                        isWon = won,
+                        stars = if (won) starsFor(session.moveCount, current.par) else 0,
+                    ).withSession(session)
+                } else {
+                    _state.value = current.copy(invalidTap = TubeEvent(++eventId, index))
+                }
+            }
+        }
+    }
+
+    fun undo() {
+        if (session.undo()) {
+            _state.value = _state.value.copy(selected = null, lastMove = null).withSession(session)
+        }
+    }
+
+    fun restart() {
+        session.restart()
+        _state.value = _state.value.copy(selected = null, lastMove = null, isWon = false).withSession(session)
+    }
+
+    /** Chamado depois que o anúncio premiado confirmou a recompensa. */
+    fun grantReward(type: RewardType) {
+        when (type) {
+            RewardType.MORE_UNDOS -> session.addUndos(REWARDED_UNDOS)
+            RewardType.EXTRA_TUBE -> session.addExtraTube()
+            RewardType.SKIP_LEVEL -> {
+                val next = _state.value.levelNumber + 1
+                progress.currentLevel = maxOf(progress.currentLevel, next)
+                startLevel(next)
+                return
+            }
+        }
+        _state.value = _state.value.copy(selected = null, lastMove = null).withSession(session)
+    }
+
+    fun nextLevel() = startLevel(_state.value.levelNumber + 1)
+
+    fun setColorBlind(enabled: Boolean) {
+        progress.colorBlind = enabled
+        _state.value = _state.value.copy(colorBlind = enabled)
+    }
+
+    fun setHaptics(enabled: Boolean) {
+        progress.haptics = enabled
+        _state.value = _state.value.copy(haptics = enabled)
+    }
+
+    private fun GameUiState.withSession(s: GameSession) = copy(
+        board = s.board,
+        moves = s.moveCount,
+        undosLeft = s.undosLeft,
+        canUndo = s.canUndo,
+        hasHistory = s.hasHistory,
+        extraTubeAvailable = !s.extraTubeUsed && !s.isWon,
+        canSkip = s.canSkip && !s.isWon,
+        isStuck = s.isStuck,
+    )
+
+    companion object {
+        /** 3 estrelas até o par, 2 até 50% acima, 1 depois disso. */
+        fun starsFor(moves: Int, par: Int): Int = when {
+            moves <= par -> 3
+            moves * 2 <= par * 3 -> 2
+            else -> 1
+        }
+    }
+}

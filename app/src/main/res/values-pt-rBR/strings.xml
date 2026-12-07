@@ -1,0 +1,21 @@
+<resources>
+    <string name="play_level">Jogar · Fase %1$d</string>
+    <string name="setting_color_blind">Modo daltônico</string>
+    <string name="setting_haptics">Vibração</string>
+
+    <string name="level_title">Fase %1$d</string>
+    <string name="moves_and_par">Movimentos: %1$d · Meta: %2$d</string>
+    <string name="undo">Desfazer</string>
+    <string name="undo_count">↶ Desfazer (%1$d)</string>
+    <string name="restart">Reiniciar</string>
+    <string name="reward_more_undos">▶ +3 desfazer</string>
+    <string name="reward_extra_tube">▶ +1 tubo</string>
+    <string name="reward_skip">▶ Pular</string>
+
+    <string name="stuck_title">Sem movimentos</string>
+    <string name="stuck_message">Desfaça um movimento, reinicie a fase ou ganhe um tubo extra.</string>
+
+    <string name="win_title">Fase concluída!</string>
+    <string name="win_moves">%1$d movimentos</string>
+    <string name="next_level">Próxima fase</string>
+</resources>
