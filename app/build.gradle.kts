@@ -29,8 +29,8 @@ android {
         applicationId = "com.games.poppuzzle"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,10 +46,8 @@ android {
             manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { testAppId }
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoted(admobInterstitialId))
             buildConfigField("String", "ADMOB_REWARDED_ID", quoted(admobRewardedId))
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            // Sem otimização R8 nas bibliotecas: com ela o R8 removia o WorkDatabase_Impl (Room, criado por reflexão)
+            // que o WorkManager do AdMob usa, e o app fechava ao abrir (InitializationProvider / WorkDatabase).
         }
     }
     compileOptions {
