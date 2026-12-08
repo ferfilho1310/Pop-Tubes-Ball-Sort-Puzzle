@@ -63,10 +63,11 @@ android {
 }
 
 // Impede gerar o APK/AAB de publicação com os IDs do AdMob vazios (o app sairia sem anúncios).
-val missingAdMobIds = admobAppId.isBlank() || admobInterstitialId.isBlank()
-val checkAdMobIds by tasks.registering {
+// O valor entra como "input" da tarefa: assim o doLast não referencia o script (exigência do configuration cache).
+val checkAdMobIds = tasks.register("checkAdMobIds") {
+    inputs.property("admobIdsMissing", admobAppId.isBlank() || admobInterstitialId.isBlank())
     doLast {
-        if (missingAdMobIds) {
+        if (inputs.properties["admobIdsMissing"] == true) {
             throw GradleException(
                 "Preencha admobAppId e admobInterstitialId no topo de app/build.gradle.kts antes de gerar o build de publicação."
             )
