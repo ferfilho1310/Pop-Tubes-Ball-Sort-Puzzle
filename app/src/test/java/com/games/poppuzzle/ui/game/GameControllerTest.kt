@@ -27,6 +27,7 @@ class GameControllerTest {
         override var currentLevel: Int = 1,
         override var colorBlind: Boolean = false,
         override var haptics: Boolean = true,
+        override var music: Boolean = true,
     ) : ProgressStore
 
     private val progress = FakeProgress()
@@ -143,6 +144,23 @@ class GameControllerTest {
         assertFalse(progress.haptics)
         assertTrue(state.colorBlind)
         assertNotNull(state)
+    }
+
+    @Test
+    fun music_isPersisted_andStartsFromSavedValue() {
+        controller.setMusic(false)
+        assertFalse(progress.music)
+        assertFalse(state.music)
+        val again = GameController(FakeLevels(), FakeProgress(music = false))
+        assertFalse(again.state.value.music)
+    }
+
+    @Test
+    fun challengeFlag_followsTheLevel() {
+        // a fase falsa começa com um tubo vazio só, então conta como desafio
+        assertTrue(state.isChallenge)
+        controller.nextLevel()
+        assertTrue(state.isChallenge)
     }
 
     @Test

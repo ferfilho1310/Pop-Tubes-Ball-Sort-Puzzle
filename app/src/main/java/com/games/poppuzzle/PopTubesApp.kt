@@ -3,6 +3,7 @@ package com.games.poppuzzle
 import android.app.Application
 import com.games.poppuzzle.ads.InstantRewardedAds
 import com.games.poppuzzle.ads.RewardedAds
+import com.games.poppuzzle.audio.MusicPlayer
 import com.games.poppuzzle.data.AssetLevelSource
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
@@ -12,6 +13,7 @@ import com.games.poppuzzle.data.SharedPrefsProgressStore
 class AppContainer(app: Application) {
     val levels: LevelSource = AssetLevelSource(app)
     val progress: ProgressStore = SharedPrefsProgressStore(app)
+    val music: MusicPlayer = MusicPlayer(app)
 
     /** Troque por AdMobRewardedAds quando o AdMob entrar (Fase 4 do tasks.md). */
     val rewardedAds: RewardedAds = InstantRewardedAds()

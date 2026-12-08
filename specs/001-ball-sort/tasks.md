@@ -54,3 +54,11 @@ Legenda: `[P]` = pode ser feita em paralelo com outras `[P]` da mesma fase. Tare
 - [ ] T062 Ficha da loja em PT-BR e EN, formulário de Segurança dos Dados e classificação etária
 - [ ] T063 Teste interno, depois lançamento gradual: 20% → 50% → 100%
 - [ ] T064 Revisão depois de 7 dias: funil por fase, D1/D7, eCPM e ajuste da política de intersticial
+
+## Spec 002 — Dificuldade e música
+- [x] T070 Régua de dificuldade (`Difficulty`) com jogador casual simulado + testes
+- [x] T071 Curva `specFor`: início fácil, quantil crescente, respiros e fases Desafio + testes
+- [x] T072 Regerar as 1.500 fases e medir a curva por bloco
+- [x] T073 Selo "Desafio" na tela de jogo
+- [x] T074 Compor a música ambiente (`tools/music/compose_ambient.py`) e conferir loop/estalos
+- [x] T075 `MusicPlayer` com ciclo de vida e opção "Música" salva

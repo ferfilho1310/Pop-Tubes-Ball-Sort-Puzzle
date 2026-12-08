@@ -37,9 +37,11 @@ fun HomeScreen(
     level: Int,
     colorBlind: Boolean,
     haptics: Boolean,
+    music: Boolean,
     onPlay: () -> Unit,
     onColorBlindChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onMusicChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -70,6 +72,7 @@ fun HomeScreen(
         }
         Spacer(Modifier.height(48.dp))
         SettingRow(stringResource(R.string.setting_color_blind), colorBlind, onColorBlindChange)
+        SettingRow(stringResource(R.string.setting_music), music, onMusicChange)
         SettingRow(stringResource(R.string.setting_haptics), haptics, onHapticsChange)
     }
 }

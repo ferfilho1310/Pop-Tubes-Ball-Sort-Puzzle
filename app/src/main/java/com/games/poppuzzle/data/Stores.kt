@@ -12,4 +12,5 @@ interface ProgressStore {
     var currentLevel: Int
     var colorBlind: Boolean
     var haptics: Boolean
+    var music: Boolean
 }

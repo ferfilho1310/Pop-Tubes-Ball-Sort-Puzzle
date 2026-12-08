@@ -68,6 +68,16 @@ fun GameScreen(
                 )
                 TextButton(onClick = onRestart) { Text("↻", fontSize = 26.sp) }
             }
+            if (state.isChallenge) {
+                Text(
+                    text = stringResource(R.string.challenge_badge),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFB74D),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Text(
                 text = stringResource(R.string.moves_and_par, state.moves, state.par),
                 style = MaterialTheme.typography.bodyMedium,

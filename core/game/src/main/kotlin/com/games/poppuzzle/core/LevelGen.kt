@@ -18,7 +18,7 @@ fun main(args: Array<String>) {
     for (n in 1..count) {
         val level = LevelGenerator.generate(n)
         lines.add(LevelCodec.encode(level))
-        if (n % 100 == 0) println("Fase $n/$count (${level.colors} cores, par ${level.par})")
+        if (n % 100 == 0) println("Fase $n/$count (${level.colors} cores, par ${level.par}${if (level.isChallenge) ", desafio" else ""})")
     }
     output.parentFile?.mkdirs()
     output.writeText(lines.joinToString("\n", postfix = "\n"))

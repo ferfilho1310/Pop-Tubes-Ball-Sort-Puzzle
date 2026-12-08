@@ -7,16 +7,32 @@ data class Level(val number: Int, val par: Int, val board: Board) {
     val colors: Int get() = board.colorCount
 }
 
-/** Tubos vazios no início de cada fase (FR-002). */
+/** Tubos vazios no início de uma fase normal (FR-002). */
 const val EMPTY_TUBES = 2
+
+/** Tubos vazios numa fase "Desafio". */
+const val CHALLENGE_EMPTY_TUBES = 1
 
 /** Máximo de cores suportado (paleta do app). */
 const val MAX_COLORS = 12
 
+/** Uma fase "Desafio" começa com só um tubo vazio. */
+val Level.isChallenge: Boolean get() = board.tubes.count { it.isEmpty } == CHALLENGE_EMPTY_TUBES
+
+/**
+ * Como cada fase deve ser: quantas cores, quantos tubos vazios e o quão difícil,
+ * entre os tabuleiros candidatos, a escolhida deve ser ([targetQuantile]: 0 = o mais fácil,
+ * 1 = o mais difícil).
+ */
+data class LevelSpec(val colors: Int, val emptyTubes: Int, val targetQuantile: Double)
+
 object LevelGenerator {
 
+    /** Quantos tabuleiros candidatos são avaliados para escolher cada fase. */
+    const val CANDIDATES = 10
+
     /**
-     * Curva de dificuldade: o número de cores sobe aos poucos.
+     * Curva de cores: sobe aos poucos.
      * A cada 5 fases há uma "fase de respiro" com uma cor a menos.
      */
     fun colorsFor(levelNumber: Int): Int {
@@ -33,36 +49,75 @@ object LevelGenerator {
             levelNumber <= 1200 -> 11
             else -> 12
         }
-        val breather = levelNumber > 5 && levelNumber % 5 == 0
-        return if (breather) maxOf(3, base - 1) else base
+        return if (isBreather(levelNumber)) maxOf(3, base - 1) else base
+    }
+
+    fun isBreather(levelNumber: Int): Boolean = levelNumber > 5 && levelNumber % 5 == 0
+
+    /** A partir da 27, uma fase "Desafio" a cada 10 (27, 37, 47...). */
+    fun isChallenge(levelNumber: Int): Boolean = levelNumber >= 27 && levelNumber % 10 == 7
+
+    /**
+     * Curva de dificuldade completa.
+     * - Fases 1 a 10: sempre o candidato mais fácil (aprendizado).
+     * - Depois: o candidato escolhido fica cada vez mais difícil até a fase 400 e se mantém alto.
+     * - Respiro: o mais fácil, com uma cor a menos.
+     * - Desafio: só 1 tubo vazio e de 4 a 6 cores (com 1 vazio, mais cores quase nunca tem solução).
+     */
+    fun specFor(levelNumber: Int): LevelSpec {
+        require(levelNumber >= 1)
+        if (isChallenge(levelNumber)) {
+            val colors = (4 + levelNumber / 200).coerceAtMost(6)
+            val quantile = (0.3 + levelNumber / 1000.0).coerceAtMost(0.9)
+            return LevelSpec(colors, CHALLENGE_EMPTY_TUBES, quantile)
+        }
+        val quantile = when {
+            levelNumber <= 10 -> 0.0
+            isBreather(levelNumber) -> 0.0
+            else -> (0.25 + 0.65 * (levelNumber - 10) / 390.0).coerceAtMost(0.9)
+        }
+        return LevelSpec(colorsFor(levelNumber), EMPTY_TUBES, quantile)
     }
 
     /** Gera a fase de forma determinística: a mesma fase N sai igual sempre. */
-    fun generate(levelNumber: Int, maxAttempts: Int = 500): Level {
-        val colors = colorsFor(levelNumber)
+    fun generate(levelNumber: Int, candidates: Int = CANDIDATES, maxAttempts: Int = 2000): Level {
+        val spec = specFor(levelNumber)
         val random = Random(levelNumber * 7919L)
+        val exact = spec.colors <= 4 || spec.emptyTubes == CHALLENGE_EMPTY_TUBES
         val weight = when {
-            colors <= 4 -> 1
-            colors <= 6 -> 2
+            exact -> 1
+            spec.colors <= 6 -> 2
             else -> 4
         }
-        val maxNodes = if (colors <= 6) 200_000 else 120_000
-        repeat(maxAttempts) {
-            val board = shuffledBoard(colors, random)
-            if (!isAcceptable(board)) return@repeat
+        val maxNodes = if (spec.colors <= 6) 200_000 else 120_000
+
+        data class Candidate(val board: Board, val par: Int, val score: Double)
+        val pool = ArrayList<Candidate>(candidates)
+        var attempts = 0
+        while (pool.size < candidates && attempts < maxAttempts) {
+            attempts++
+            val board = shuffledBoard(spec.colors, random, spec.emptyTubes)
+            if (!isAcceptable(board)) continue
             val result = Solver.solve(board, maxNodes = maxNodes, weight = weight)
-            if (result.solvable && result.length >= colors * 2) {
-                return Level(levelNumber, result.length, board)
-            }
+            if (!result.solvable || result.length < spec.colors * 2) continue
+            val balls = spec.colors * TUBE_CAPACITY
+            val report = Difficulty.measure(board, seed = levelNumber.toLong() + attempts)
+            // a taxa de travamento é a régua principal; o tamanho da solução desempata
+            // quando a régua satura nos tabuleiros grandes
+            val score = report.failRate + 0.5 * (result.length.toDouble() / balls)
+            pool.add(Candidate(board, result.length, score))
         }
-        error("Não foi possível gerar a fase $levelNumber em $maxAttempts tentativas")
+        check(pool.isNotEmpty()) { "Não foi possível gerar a fase $levelNumber" }
+        pool.sortBy { it.score }
+        val chosen = pool[((pool.size - 1) * spec.targetQuantile).toInt()]
+        return Level(levelNumber, chosen.par, chosen.board)
     }
 
-    internal fun shuffledBoard(colors: Int, random: Random): Board {
+    internal fun shuffledBoard(colors: Int, random: Random, emptyTubes: Int = EMPTY_TUBES): Board {
         require(colors in 2..MAX_COLORS)
         val balls = (0 until colors).flatMap { color -> List(TUBE_CAPACITY) { color } }.shuffled(random)
         val filled = balls.chunked(TUBE_CAPACITY).map { Tube(it) }
-        val empty = List(EMPTY_TUBES) { Tube(emptyList()) }
+        val empty = List(emptyTubes) { Tube(emptyList()) }
         return Board(filled + empty)
     }
 

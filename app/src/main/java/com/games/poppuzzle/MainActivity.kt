@@ -28,20 +28,35 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val rewardedAds = (application as PopTubesApp).container.rewardedAds
+        val container = (application as PopTubesApp).container
+        val rewardedAds = container.rewardedAds
+        container.music.setEnabled(container.progress.music)
         setContent {
             PopTubesTheme {
                 PopTubesRoot(
                     onRewardRequest = { type, grant -> rewardedAds.show(this@MainActivity, type) { grant() } },
+                    onMusicChange = container.music::setEnabled,
                 )
             }
         }
+    }
+
+    // Música só com o jogo na tela.
+    override fun onStart() {
+        super.onStart()
+        (application as PopTubesApp).container.music.onAppVisible()
+    }
+
+    override fun onStop() {
+        (application as PopTubesApp).container.music.onAppHidden()
+        super.onStop()
     }
 }
 
 @Composable
 private fun PopTubesRoot(
     onRewardRequest: (RewardType, () -> Unit) -> Unit,
+    onMusicChange: (Boolean) -> Unit,
 ) {
     val vm: GameViewModel = viewModel(factory = GameViewModel.Factory)
     val state by vm.state.collectAsState()
@@ -69,12 +84,17 @@ private fun PopTubesRoot(
                 level = vm.savedLevel,
                 colorBlind = state.colorBlind,
                 haptics = state.haptics,
+                music = state.music,
                 onPlay = {
                     vm.play()
                     inGame = true
                 },
                 onColorBlindChange = vm::setColorBlind,
                 onHapticsChange = vm::setHaptics,
+                onMusicChange = { enabled ->
+                    vm.setMusic(enabled)
+                    onMusicChange(enabled)
+                },
             )
         }
     }

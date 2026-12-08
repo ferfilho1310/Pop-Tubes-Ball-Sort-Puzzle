@@ -1,9 +1,11 @@
 <resources>
     <string name="play_level">Jogar · Fase %1$d</string>
     <string name="setting_color_blind">Modo daltônico</string>
+    <string name="setting_music">Música</string>
     <string name="setting_haptics">Vibração</string>
 
     <string name="level_title">Fase %1$d</string>
+    <string name="challenge_badge">🔥 Desafio: só um tubo vazio</string>
     <string name="moves_and_par">Movimentos: %1$d · Meta: %2$d</string>
     <string name="undo">Desfazer</string>
     <string name="undo_count">↶ Desfazer (%1$d)</string>

@@ -44,6 +44,39 @@ class LevelsTest {
     }
 
     @Test
+    fun challengeLevels_haveOneEmptyTube_andAreSolvable() {
+        for (n in listOf(27, 37, 157, 607)) {
+            assertTrue(LevelGenerator.isChallenge(n))
+            val level = LevelGenerator.generate(n)
+            assertTrue("fase $n deveria ser desafio", level.isChallenge)
+            assertEquals(1, level.board.tubes.count { it.isEmpty })
+            assertTrue(Solver.solve(level.board).solvable)
+        }
+        assertFalse(LevelGenerator.isChallenge(17))
+        assertFalse(LevelGenerator.generate(26).isChallenge)
+    }
+
+    @Test
+    fun spec_quantileRises_withBreathersAndEasyStart() {
+        assertEquals(0.0, LevelGenerator.specFor(3).targetQuantile, 0.0)
+        assertEquals(0.0, LevelGenerator.specFor(40).targetQuantile, 0.0) // respiro
+        val early = LevelGenerator.specFor(11).targetQuantile
+        val mid = LevelGenerator.specFor(201).targetQuantile
+        val late = LevelGenerator.specFor(401).targetQuantile
+        assertTrue(early < mid && mid < late)
+        assertEquals(0.9, LevelGenerator.specFor(1201).targetQuantile, 1e-9)
+    }
+
+    @Test
+    fun laterLevels_areHarderForACasualPlayer() {
+        fun meanFail(levels: List<Int>) =
+            levels.map { Difficulty.measure(LevelGenerator.generate(it).board, playouts = 60, seed = 99).failRate }.average()
+        val early = meanFail(listOf(11, 12, 13, 14, 16))
+        val later = meanFail(listOf(191, 192, 193, 194, 196))
+        assertTrue("início=$early, depois=$later", later > early + 0.15)
+    }
+
+    @Test
     fun codec_roundTrips() {
         val level = LevelGenerator.generate(33)
         assertEquals(level, LevelCodec.decode(LevelCodec.encode(level)))

@@ -3,9 +3,11 @@
 
     <string name="play_level">Play · Level %1$d</string>
     <string name="setting_color_blind">Color-blind mode</string>
+    <string name="setting_music">Music</string>
     <string name="setting_haptics">Vibration</string>
 
     <string name="level_title">Level %1$d</string>
+    <string name="challenge_badge">🔥 Challenge: only one empty tube</string>
     <string name="moves_and_par">Moves: %1$d · Goal: %2$d</string>
     <string name="undo">Undo</string>
     <string name="undo_count">↶ Undo (%1$d)</string>

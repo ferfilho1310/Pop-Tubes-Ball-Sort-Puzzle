@@ -36,7 +36,12 @@ class SharedPrefsProgressStore(context: Context) : ProgressStore {
         get() = prefs.getBoolean(KEY_HAPTICS, true)
         set(value) = prefs.edit().putBoolean(KEY_HAPTICS, value).apply()
 
+    override var music: Boolean
+        get() = prefs.getBoolean(KEY_MUSIC, true)
+        set(value) = prefs.edit().putBoolean(KEY_MUSIC, value).apply()
+
     private companion object {
+        const val KEY_MUSIC = "music"
         const val KEY_LEVEL = "current_level"
         const val KEY_COLOR_BLIND = "color_blind"
         const val KEY_HAPTICS = "haptics"

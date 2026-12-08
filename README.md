@@ -12,10 +12,12 @@ Jogo de puzzle casual para Android: separe as bolas coloridas nos tubos até cad
 ## O que já está pronto
 
 - Regras do jogo, desfazer, reiniciar, tubo extra e detecção de "sem movimentos".
-- **1.500 fases** geradas antes de publicar, todas com solução comprovada por um solver. A dificuldade sobe de 3 até 11 cores, com uma fase mais fácil a cada 5. Depois da última, as fases se repetem com as cores trocadas.
+- **1.500 fases** geradas antes de publicar, todas com solução comprovada por um solver. Depois da última, as fases se repetem com as cores trocadas.
+- **Dificuldade crescente de verdade:** um "jogador casual" simulado mede o quanto cada tabuleiro faz a pessoa travar, e o gerador escolhe tabuleiros cada vez mais difíceis (além de aumentar de 3 até 12 cores). A cada 5 fases há um respiro, e a partir da 27, a cada 10, uma fase **Desafio** 🔥 com só 1 tubo vazio.
+- **Música ambiente** original e relaxante, em loop e com volume baixo, que pausa fora do app e pode ser desligada.
 - Telas em Jetpack Compose: início, jogo e vitória com 1 a 3 estrelas.
 - Animações desenhadas em Canvas: a bola sobe ao ser selecionada e voa em arco até o destino; o tubo treme no toque inválido e brilha quando fica completo.
-- Modo daltônico (símbolo em cada cor) e vibração, com as preferências salvas.
+- Modo daltônico (símbolo em cada cor), vibração e música, com as preferências salvas.
 - Textos em português (pt-BR) e inglês.
 - Previews do Compose, incluindo um **jogável no modo interativo** do Android Studio.
 - Testes unitários com JUnit para as regras, o solver, o gerador e a lógica da tela.
@@ -38,16 +40,19 @@ Jogo de puzzle casual para Android: separe as bolas coloridas nos tubos até cad
 ```
 app/                         App Android
   src/main/assets/levels.txt   As 1.500 fases (geradas, não edite à mão)
+  src/main/res/raw/            Música ambiente (ambient_loop.ogg)
   src/main/java/com/games/poppuzzle/
     MainActivity.kt            Navegação entre início e jogo
     PopTubesApp.kt             AppContainer (dependências do app)
     ads/                       Interface de anúncio premiado
+    audio/                     Música ambiente (MusicPlayer)
     data/                      Fases (assets) e progresso
     ui/game/                   GameController, GameViewModel, BoardCanvas, GameScreen
     ui/home/                   Tela inicial
     ui/theme/                  Cores, paleta das bolas e tema
     ui/Previews.kt             Previews do Compose
-core/game/                   Regras, solver A*, gerador e formato das fases
+core/game/                   Regras, solver A*, régua de dificuldade, gerador e formato das fases
+tools/music/                 Script que compõe e gera a música ambiente
 specs/                       Documentos de SDD (constituição, spec, plano, tarefas)
 ```
 
@@ -62,10 +67,16 @@ Testes unitários:
 ./gradlew :core:game:test :app:testDebugUnitTest
 ```
 
-Gerar as fases de novo (por exemplo, depois de mexer na curva de dificuldade em `LevelGenerator.colorsFor`):
+Gerar as fases de novo (por exemplo, depois de mexer na curva em `LevelGenerator.specFor`; leva uns 3 minutos):
 
 ```
 ./gradlew :core:game:generateLevels
+```
+
+Gerar a música de novo (precisa de Python com numpy e do ffmpeg):
+
+```
+python3 tools/music/compose_ambient.py
 ```
 
 ## Desenvolvimento orientado a especificação (SDD)
@@ -76,11 +87,13 @@ O projeto segue o fluxo de spec-driven development. Os documentos ficam em `spec
 - `001-ball-sort/spec.md`: o que o jogo faz (histórias de usuário e critérios de aceite).
 - `001-ball-sort/plan.md`: como é construído, com as decisões técnicas.
 - `001-ball-sort/tasks.md`: lista de tarefas com o progresso marcado.
+- `002-dificuldade-e-musica/spec.md`: curva de dificuldade, fases Desafio e música.
 
 ## Próximos passos
 
 - **Fase 4:** AdMob com consentimento (UMP), anúncio premiado, intersticial e compra "remover anúncios".
-- **Fase 5:** prêmio diário, sequência de dias, sons e eventos do Firebase Analytics.
+- **Fase 5:** prêmio diário, sequência de dias, efeitos sonoros e eventos do Firebase Analytics.
+- Progresso na nuvem com Google Play Games (Jogos salvos) e conquistas.
 - **Fase 6:** ficha da Play Store, lançamento gradual e campanha para apps no Google Ads.
 
 Por enquanto, os botões de ajuda (▶) entregam a recompensa direto, sem anúncio, por meio de `InstantRewardedAds`.

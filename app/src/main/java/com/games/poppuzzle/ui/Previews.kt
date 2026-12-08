@@ -39,6 +39,7 @@ private val sampleLevel = LevelGenerator.generate(7)
 
 private fun sampleState(
     board: Board = sampleLevel.board,
+    isChallenge: Boolean = false,
     selected: Int? = null,
     isWon: Boolean = false,
     isStuck: Boolean = false,
@@ -47,6 +48,7 @@ private fun sampleState(
     levelNumber = 7,
     board = board,
     par = sampleLevel.par,
+    isChallenge = isChallenge,
     moves = if (isWon) sampleLevel.par else 3,
     selected = selected,
     undosLeft = 2,
@@ -66,9 +68,11 @@ private fun HomePreview() = PreviewFrame {
         level = 7,
         colorBlind = false,
         haptics = true,
+        music = true,
         onPlay = {},
         onColorBlindChange = {},
         onHapticsChange = {},
+        onMusicChange = {},
     )
 }
 
@@ -105,6 +109,21 @@ private fun GameSelectedPreview() = PreviewFrame {
 private fun GameColorBlindPreview() = PreviewFrame {
     GameScreen(
         state = sampleState(colorBlind = true),
+        onTubeTapped = {},
+        onBack = {},
+        onUndo = {},
+        onRestart = {},
+        onNextLevel = {},
+        onReward = {},
+    )
+}
+
+@Preview(name = "Fase Desafio", showBackground = true, backgroundColor = NIGHT, widthDp = 360, heightDp = 720)
+@Composable
+private fun ChallengePreview() = PreviewFrame {
+    val level = LevelGenerator.generate(57)
+    GameScreen(
+        state = sampleState(board = level.board, isChallenge = true),
         onTubeTapped = {},
         onBack = {},
         onUndo = {},
@@ -169,6 +188,7 @@ private class PreviewProgress : ProgressStore {
     override var currentLevel: Int = 1
     override var colorBlind: Boolean = false
     override var haptics: Boolean = false
+    override var music: Boolean = false
 }
 
 /**

@@ -4,6 +4,7 @@ import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.core.Board
 import com.games.poppuzzle.core.GameSession
 import com.games.poppuzzle.core.REWARDED_UNDOS
+import com.games.poppuzzle.core.isChallenge
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,8 @@ data class GameUiState(
     val levelNumber: Int,
     val board: Board,
     val par: Int,
+    /** Fase "Desafio": começa com só um tubo vazio. */
+    val isChallenge: Boolean = false,
     val moves: Int = 0,
     val selected: Int? = null,
     val undosLeft: Int = 0,
@@ -35,6 +38,7 @@ data class GameUiState(
     val completedTube: TubeEvent? = null,
     val colorBlind: Boolean = false,
     val haptics: Boolean = true,
+    val music: Boolean = true,
 )
 
 /**
@@ -59,8 +63,10 @@ class GameController(
                 levelNumber = level.number,
                 board = level.board,
                 par = level.par,
+                isChallenge = level.isChallenge,
                 colorBlind = progress.colorBlind,
                 haptics = progress.haptics,
+                music = progress.music,
             ).withSession(session)
         )
         state = _state.asStateFlow()
@@ -82,6 +88,7 @@ class GameController(
         _state.value = _state.value.copy(
             levelNumber = level.number,
             par = level.par,
+            isChallenge = level.isChallenge,
             selected = null,
             isWon = false,
             stars = 0,
@@ -164,6 +171,11 @@ class GameController(
     fun setHaptics(enabled: Boolean) {
         progress.haptics = enabled
         _state.value = _state.value.copy(haptics = enabled)
+    }
+
+    fun setMusic(enabled: Boolean) {
+        progress.music = enabled
+        _state.value = _state.value.copy(music = enabled)
     }
 
     private fun GameUiState.withSession(s: GameSession) = copy(

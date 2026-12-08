@@ -26,6 +26,7 @@ class GameViewModel(levels: LevelSource, progress: ProgressStore) : ViewModel() 
     fun grantReward(type: RewardType) = controller.grantReward(type)
     fun setColorBlind(enabled: Boolean) = controller.setColorBlind(enabled)
     fun setHaptics(enabled: Boolean) = controller.setHaptics(enabled)
+    fun setMusic(enabled: Boolean) = controller.setMusic(enabled)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
