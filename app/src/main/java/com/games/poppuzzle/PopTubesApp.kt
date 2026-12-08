@@ -2,7 +2,9 @@ package com.games.poppuzzle
 
 import android.app.Application
 import com.games.poppuzzle.ads.InstantRewardedAds
+import com.games.poppuzzle.ads.InterstitialAds
 import com.games.poppuzzle.ads.RewardedAds
+import com.games.poppuzzle.ads.TestInterstitialAds
 import com.games.poppuzzle.audio.MusicPlayer
 import com.games.poppuzzle.data.AssetLevelSource
 import com.games.poppuzzle.data.LevelSource
@@ -17,6 +19,9 @@ class AppContainer(app: Application) {
 
     /** Troque por AdMobRewardedAds quando o AdMob entrar (Fase 4 do tasks.md). */
     val rewardedAds: RewardedAds = InstantRewardedAds()
+
+    /** Troque por AdMobInterstitialAds na Fase 4. */
+    val interstitialAds: InterstitialAds = TestInterstitialAds()
 }
 
 class PopTubesApp : Application() {

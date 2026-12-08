@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.games.poppuzzle.PopTubesApp
+import com.games.poppuzzle.ads.InterstitialPolicy
 import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Mantém a partida viva em rotações de tela e repassa tudo ao [GameController]. */
 class GameViewModel(levels: LevelSource, progress: ProgressStore) : ViewModel() {
 
-    private val controller = GameController(levels, progress)
+    private val controller = GameController(levels, progress, InterstitialPolicy())
 
     val state: StateFlow<GameUiState> = controller.state
     val savedLevel: Int get() = controller.savedLevel
@@ -23,6 +24,8 @@ class GameViewModel(levels: LevelSource, progress: ProgressStore) : ViewModel() 
     fun undo() = controller.undo()
     fun restart() = controller.restart()
     fun nextLevel() = controller.nextLevel()
+    fun shouldShowInterstitial() = controller.shouldShowInterstitial()
+    fun onInterstitialShown() = controller.onInterstitialShown()
     fun grantReward(type: RewardType) = controller.grantReward(type)
     fun setColorBlind(enabled: Boolean) = controller.setColorBlind(enabled)
     fun setHaptics(enabled: Boolean) = controller.setHaptics(enabled)

@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                 PopTubesRoot(
                     onRewardRequest = { type, grant -> rewardedAds.show(this@MainActivity, type) { grant() } },
                     onMusicChange = container.music::setEnabled,
+                    onInterstitialRequest = { done -> container.interstitialAds.show(this@MainActivity, done) },
                 )
             }
         }
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
 private fun PopTubesRoot(
     onRewardRequest: (RewardType, () -> Unit) -> Unit,
     onMusicChange: (Boolean) -> Unit,
+    onInterstitialRequest: (onFinished: () -> Unit) -> Unit,
 ) {
     val vm: GameViewModel = viewModel(factory = GameViewModel.Factory)
     val state by vm.state.collectAsState()
@@ -76,7 +78,16 @@ private fun PopTubesRoot(
                 onBack = { inGame = false },
                 onUndo = vm::undo,
                 onRestart = vm::restart,
-                onNextLevel = vm::nextLevel,
+                onNextLevel = {
+                    if (vm.shouldShowInterstitial()) {
+                        onInterstitialRequest {
+                            vm.onInterstitialShown()
+                            vm.nextLevel()
+                        }
+                    } else {
+                        vm.nextLevel()
+                    }
+                },
                 onReward = { type -> onRewardRequest(type) { vm.grantReward(type) } },
             )
         } else {

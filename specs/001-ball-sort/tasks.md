@@ -34,10 +34,10 @@ Legenda: `[P]` = pode ser feita em paralelo com outras `[P]` da mesma fase. Tare
 
 ## Fase 4 — Monetização (US4, US5, US6)
 - [ ] T040 `ConsentManager` (UMP) e inicialização do `MobileAds`
-- [ ] T041 [P] Testes de `InterstitialPolicy`
+- [x] T041 [P] Testes de `InterstitialPolicy`
 - [ ] T042 [P] `AdsManager` com pré-carga e `rewardedReady`
 - [ ] T043 Ligar os premiados: +3 desfazer, +1 tubo, pular fase
-- [ ] T044 Ligar o intersticial seguindo a política
+- [x] T044 Ligar o intersticial seguindo a política (por enquanto com `TestInterstitialAds`, que só mostra um aviso; o anúncio real entra com o AdMob)
 - [ ] T045 `BillingManager`: compra e restauração do `remove_ads`
 - [ ] T046 Publicar o `app-ads.txt` e ativar a mediação (depois da primeira semana com dados)
 
@@ -50,7 +50,7 @@ Legenda: `[P]` = pode ser feita em paralelo com outras `[P]` da mesma fase. Tare
 
 ## Fase 6 — Lançamento
 - [ ] T060 Medir desempenho: abertura a frio e fps (Macrobenchmark)
-- [ ] T061 Ícone, 8 capturas de tela, imagem de destaque e vídeo curto
+- [ ] T061 Ícone ✅ (adaptativo + monocromático + 512 px da loja), 8 capturas de tela, imagem de destaque e vídeo curto
 - [ ] T062 Ficha da loja em PT-BR e EN, formulário de Segurança dos Dados e classificação etária
 - [ ] T063 Teste interno, depois lançamento gradual: 20% → 50% → 100%
 - [ ] T064 Revisão depois de 7 dias: funil por fase, D1/D7, eCPM e ajuste da política de intersticial

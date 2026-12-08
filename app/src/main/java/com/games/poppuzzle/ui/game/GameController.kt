@@ -1,5 +1,6 @@
 package com.games.poppuzzle.ui.game
 
+import com.games.poppuzzle.ads.InterstitialPolicy
 import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.core.Board
 import com.games.poppuzzle.core.GameSession
@@ -48,6 +49,7 @@ data class GameUiState(
 class GameController(
     private val levels: LevelSource,
     private val progress: ProgressStore,
+    private val interstitials: InterstitialPolicy = InterstitialPolicy(),
 ) {
     private var session: GameSession
     private var eventId = 0L
@@ -120,7 +122,10 @@ class GameController(
                 if (color != null && session.move(selected, index)) {
                     val destination = session.board.tubes[index]
                     val won = session.isWon
-                    if (won) progress.currentLevel = maxOf(progress.currentLevel, current.levelNumber + 1)
+                    if (won) {
+                        progress.currentLevel = maxOf(progress.currentLevel, current.levelNumber + 1)
+                        interstitials.onLevelCompleted()
+                    }
                     _state.value = current.copy(
                         selected = null,
                         lastMove = MoveEvent(++eventId, selected, index, color),
@@ -148,6 +153,7 @@ class GameController(
 
     /** Chamado depois que o anúncio premiado confirmou a recompensa. */
     fun grantReward(type: RewardType) {
+        interstitials.onRewardedWatched()
         when (type) {
             RewardType.MORE_UNDOS -> session.addUndos(REWARDED_UNDOS)
             RewardType.EXTRA_TUBE -> session.addExtraTube()
@@ -162,6 +168,14 @@ class GameController(
     }
 
     fun nextLevel() = startLevel(_state.value.levelNumber + 1)
+
+    /** Ao tocar em "Próxima fase": mostrar o intersticial antes? (regra em [InterstitialPolicy]) */
+    fun shouldShowInterstitial(): Boolean {
+        val current = _state.value
+        return current.isWon && interstitials.shouldShow(current.levelNumber)
+    }
+
+    fun onInterstitialShown() = interstitials.onInterstitialShown()
 
     fun setColorBlind(enabled: Boolean) {
         progress.colorBlind = enabled

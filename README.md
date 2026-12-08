@@ -18,6 +18,8 @@ Jogo de puzzle casual para Android: separe as bolas coloridas nos tubos até cad
 - Telas em Jetpack Compose: início, jogo e vitória com 1 a 3 estrelas.
 - Animações desenhadas em Canvas: a bola sobe ao ser selecionada e voa em arco até o destino; o tubo treme no toque inválido e brilha quando fica completo.
 - Modo daltônico (símbolo em cada cor), vibração e música, com as preferências salvas.
+- Logo própria: ícone adaptativo (com versão monocromática para os ícones temáticos), marca na tela inicial e ícone de 512 px para a Play Store em `store/`.
+- Regra do intersticial pronta: a cada 3 fases vencidas, a partir da fase 5, com no mínimo 90 s entre anúncios e nunca logo depois de um premiado.
 - Textos em português (pt-BR) e inglês.
 - Previews do Compose, incluindo um **jogável no modo interativo** do Android Studio.
 - Testes unitários com JUnit para as regras, o solver, o gerador e a lógica da tela.
@@ -53,6 +55,8 @@ app/                         App Android
     ui/Previews.kt             Previews do Compose
 core/game/                   Regras, solver A*, régua de dificuldade, gerador e formato das fases
 tools/music/                 Script que compõe e gera a música ambiente
+tools/logo/                  Scripts que desenham a logo e geram os ícones
+store/                       Arte para a Play Store (ícone 512 px, marca)
 specs/                       Documentos de SDD (constituição, spec, plano, tarefas)
 ```
 
@@ -96,4 +100,4 @@ O projeto segue o fluxo de spec-driven development. Os documentos ficam em `spec
 - Progresso na nuvem com Google Play Games (Jogos salvos) e conquistas.
 - **Fase 6:** ficha da Play Store, lançamento gradual e campanha para apps no Google Ads.
 
-Por enquanto, os botões de ajuda (▶) entregam a recompensa direto, sem anúncio, por meio de `InstantRewardedAds`.
+Por enquanto, os botões de ajuda (▶) entregam a recompensa direto, sem anúncio, por meio de `InstantRewardedAds`, e o intersticial só mostra um aviso de teste (`TestInterstitialAds`).

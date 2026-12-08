@@ -1,6 +1,6 @@
 package com.games.poppuzzle.ui.home
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,16 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.games.poppuzzle.R
-import com.games.poppuzzle.ui.theme.BallColors
 import com.games.poppuzzle.ui.theme.Pop
 
 @Composable
@@ -49,8 +46,12 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        DecorativeBalls()
-        Spacer(Modifier.height(24.dp))
+        Image(
+            painter = painterResource(R.drawable.logo_mark),
+            contentDescription = null, // o título logo abaixo já diz o nome do jogo
+            modifier = Modifier.size(width = 150.dp, height = 168.dp),
+        )
+        Spacer(Modifier.height(16.dp))
         Text("Pop Tubes", fontSize = 48.sp, fontWeight = FontWeight.Black, color = Color.White)
         Text(
             "Ball Sort Puzzle",
@@ -85,27 +86,5 @@ private fun SettingRow(label: String, checked: Boolean, onChange: (Boolean) -> U
     ) {
         Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Composable
-private fun DecorativeBalls() {
-    Canvas(Modifier.size(width = 220.dp, height = 44.dp)) {
-        val count = 5
-        val gap = size.width / count
-        val radius = minOf(gap * 0.4f, size.height / 2f)
-        for (i in 0 until count) {
-            val color = BallColors[i]
-            val center = Offset(gap * (i + 0.5f), size.height / 2f)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(lerp(color, Color.White, 0.45f), color, lerp(color, Color.Black, 0.35f)),
-                    center = center + Offset(-radius * 0.35f, -radius * 0.35f),
-                    radius = radius * 1.6f,
-                ),
-                radius = radius,
-                center = center,
-            )
-        }
     }
 }

@@ -164,6 +164,29 @@ class GameControllerTest {
     }
 
     @Test
+    fun interstitial_onlyAfterAWin_followingThePolicy() {
+        val policy = com.games.poppuzzle.ads.InterstitialPolicy(everyLevels = 1, startLevel = 1, clock = { 0L })
+        val c = GameController(FakeLevels(), FakeProgress(), policy)
+        assertFalse(c.shouldShowInterstitial()) // fase não vencida
+        c.onTubeTapped(2)
+        c.onTubeTapped(0)
+        assertTrue(c.shouldShowInterstitial())
+        c.onInterstitialShown()
+        c.nextLevel()
+        assertFalse(c.shouldShowInterstitial())
+    }
+
+    @Test
+    fun interstitial_skippedRightAfterRewarded() {
+        val policy = com.games.poppuzzle.ads.InterstitialPolicy(everyLevels = 1, startLevel = 1, clock = { 0L })
+        val c = GameController(FakeLevels(), FakeProgress(), policy)
+        c.grantReward(RewardType.EXTRA_TUBE)
+        c.onTubeTapped(2)
+        c.onTubeTapped(0)
+        assertFalse(c.shouldShowInterstitial())
+    }
+
+    @Test
     fun stars_followPar() {
         assertEquals(3, GameController.starsFor(10, 10))
         assertEquals(2, GameController.starsFor(15, 10))
