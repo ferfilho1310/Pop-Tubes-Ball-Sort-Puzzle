@@ -8,9 +8,9 @@ plugins {
 // Os builds de debug usam sempre os IDs de teste do Google: nunca clique nos seus
 // próprios anúncios reais, isso pode suspender a conta.
 // ---------------------------------------------------------------------------
-val admobAppId = ""            // ex.: ca-app-pub-1234567890123456~1234567890
-val admobInterstitialId = ""   // ex.: ca-app-pub-1234567890123456/1234567890
-val admobRewardedId = ""       // opcional: vazio = ajudas entregues sem anúncio
+val admobAppId = "ca-app-pub-2528240545678093~4227068233"
+val admobInterstitialId = "ca-app-pub-2528240545678093/7623387769"   // PopTubes - Entre fases
+val admobRewardedId = "ca-app-pub-2528240545678093/5811612646"       // PopTubes - Ajudas (vazio = ajudas sem anúncio)
 
 // IDs de teste oficiais do Google (https://developers.google.com/admob/android/test-ads)
 val testAppId = "ca-app-pub-3940256099942544~3347511713"
