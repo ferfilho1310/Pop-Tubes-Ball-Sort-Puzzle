@@ -33,11 +33,11 @@ Legenda: `[P]` = pode ser feita em paralelo com outras `[P]` da mesma fase. Tare
 - [ ] **Checkpoint:** jogar da fase 1 à 30 sem anúncio e testar com 3 pessoas
 
 ## Fase 4 — Monetização (US4, US5, US6)
-- [ ] T040 `ConsentManager` (UMP) e inicialização do `MobileAds`
+- [x] T040 `AdsConsent` (UMP) e inicialização do `MobileAds`, com botão "Opções de privacidade"
 - [x] T041 [P] Testes de `InterstitialPolicy`
-- [ ] T042 [P] `AdsManager` com pré-carga e `rewardedReady`
-- [ ] T043 Ligar os premiados: +3 desfazer, +1 tubo, pular fase
-- [x] T044 Ligar o intersticial seguindo a política (por enquanto com `TestInterstitialAds`, que só mostra um aviso; o anúncio real entra com o AdMob)
+- [x] T042 [P] `AdMobInterstitialAds` e `AdMobRewardedAds` com pré-carga e nova tentativa
+- [x] T043 Ligar os premiados: +3 desfazer, +1 tubo, pular fase (ativa quando `admobRewardedId` for preenchido)
+- [x] T044 Ligar o intersticial seguindo a política (AdMob real; IDs em `app/build.gradle.kts`)
 - [ ] T045 `BillingManager`: compra e restauração do `remove_ads`
 - [ ] T046 Publicar o `app-ads.txt` e ativar a mediação (depois da primeira semana com dados)
 

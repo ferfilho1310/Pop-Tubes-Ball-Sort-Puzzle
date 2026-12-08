@@ -19,7 +19,7 @@ Jogo de puzzle casual para Android: separe as bolas coloridas nos tubos até cad
 - Animações desenhadas em Canvas: a bola sobe ao ser selecionada e voa em arco até o destino; o tubo treme no toque inválido e brilha quando fica completo.
 - Modo daltônico (símbolo em cada cor), vibração e música, com as preferências salvas.
 - Logo própria: ícone adaptativo (com versão monocromática para os ícones temáticos), marca na tela inicial e ícone de 512 px para a Play Store em `store/`.
-- Regra do intersticial pronta: a cada 3 fases vencidas, a partir da fase 5, com no mínimo 90 s entre anúncios e nunca logo depois de um premiado.
+- **AdMob integrado:** consentimento pela UMP (com botão "Opções de privacidade" onde a lei exige), intersticial a cada 3 fases vencidas a partir da fase 5 (no mínimo 90 s entre anúncios e nunca logo depois de um premiado) e premiado para as ajudas.
 - Textos em português (pt-BR) e inglês.
 - Previews do Compose, incluindo um **jogável no modo interativo** do Android Studio.
 - Testes unitários com JUnit para as regras, o solver, o gerador e a lógica da tela.
@@ -100,4 +100,10 @@ O projeto segue o fluxo de spec-driven development. Os documentos ficam em `spec
 - Progresso na nuvem com Google Play Games (Jogos salvos) e conquistas.
 - **Fase 6:** ficha da Play Store, lançamento gradual e campanha para apps no Google Ads.
 
-Por enquanto, os botões de ajuda (▶) entregam a recompensa direto, sem anúncio, por meio de `InstantRewardedAds`, e o intersticial só mostra um aviso de teste (`TestInterstitialAds`).
+## AdMob
+
+Os IDs ficam no topo de `app/build.gradle.kts` (`admobAppId`, `admobInterstitialId`, `admobRewardedId`).
+
+- Builds de **debug** usam sempre os IDs de teste do Google. Não clique nos seus próprios anúncios reais.
+- O build de **publicação** é bloqueado (tarefa `checkAdMobIds`) enquanto `admobAppId` ou `admobInterstitialId` estiverem vazios.
+- Sem `admobRewardedId`, as ajudas são entregues sem anúncio.

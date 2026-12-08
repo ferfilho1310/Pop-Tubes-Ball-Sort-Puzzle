@@ -3,6 +3,22 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// ---------------------------------------------------------------------------
+// AdMob: preencha com os IDs da sua conta (AdMob > Apps > Pop Tubes).
+// Os builds de debug usam sempre os IDs de teste do Google: nunca clique nos seus
+// próprios anúncios reais, isso pode suspender a conta.
+// ---------------------------------------------------------------------------
+val admobAppId = ""            // ex.: ca-app-pub-1234567890123456~1234567890
+val admobInterstitialId = ""   // ex.: ca-app-pub-1234567890123456/1234567890
+val admobRewardedId = ""       // opcional: vazio = ajudas entregues sem anúncio
+
+// IDs de teste oficiais do Google (https://developers.google.com/admob/android/test-ads)
+val testAppId = "ca-app-pub-3940256099942544~3347511713"
+val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
+val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
+
+fun quoted(value: String) = "\"$value\""
+
 android {
     namespace = "com.games.poppuzzle"
     compileSdk {
@@ -20,7 +36,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = testAppId
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoted(testInterstitialId))
+            buildConfigField("String", "ADMOB_REWARDED_ID", quoted(testRewardedId))
+        }
         release {
+            // Sem o ID do app o SDK não inicia; com IDs vazios o build de publicação é bloqueado (checkAdMobIds).
+            manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { testAppId }
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoted(admobInterstitialId))
+            buildConfigField("String", "ADMOB_REWARDED_ID", quoted(admobRewardedId))
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -33,12 +58,28 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
+
+// Impede gerar o APK/AAB de publicação com os IDs do AdMob vazios (o app sairia sem anúncios).
+val missingAdMobIds = admobAppId.isBlank() || admobInterstitialId.isBlank()
+val checkAdMobIds by tasks.registering {
+    doLast {
+        if (missingAdMobIds) {
+            throw GradleException(
+                "Preencha admobAppId e admobInterstitialId no topo de app/build.gradle.kts antes de gerar o build de publicação."
+            )
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkAdMobIds) }
 
 dependencies {
     implementation(project(":core:game"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.play.services.ads)
+    implementation(libs.user.messaging.platform)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

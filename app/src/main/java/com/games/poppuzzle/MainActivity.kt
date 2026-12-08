@@ -23,6 +23,7 @@ import com.games.poppuzzle.ui.game.GameViewModel
 import com.games.poppuzzle.ui.home.HomeScreen
 import com.games.poppuzzle.ui.theme.BackgroundBrush
 import com.games.poppuzzle.ui.theme.PopTubesTheme
+import kotlinx.coroutines.flow.StateFlow
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,12 +32,15 @@ class MainActivity : ComponentActivity() {
         val container = (application as PopTubesApp).container
         val rewardedAds = container.rewardedAds
         container.music.setEnabled(container.progress.music)
+        container.adsConsent.gather(this) { container.onAdsReady() }
         setContent {
             PopTubesTheme {
                 PopTubesRoot(
                     onRewardRequest = { type, grant -> rewardedAds.show(this@MainActivity, type) { grant() } },
                     onMusicChange = container.music::setEnabled,
                     onInterstitialRequest = { done -> container.interstitialAds.show(this@MainActivity, done) },
+                    privacyOptionsRequired = container.adsConsent.privacyOptionsRequired,
+                    onPrivacyOptions = { container.adsConsent.showPrivacyOptions(this@MainActivity) },
                 )
             }
         }
@@ -59,9 +63,12 @@ private fun PopTubesRoot(
     onRewardRequest: (RewardType, () -> Unit) -> Unit,
     onMusicChange: (Boolean) -> Unit,
     onInterstitialRequest: (onFinished: () -> Unit) -> Unit,
+    privacyOptionsRequired: StateFlow<Boolean>,
+    onPrivacyOptions: () -> Unit,
 ) {
     val vm: GameViewModel = viewModel(factory = GameViewModel.Factory)
     val state by vm.state.collectAsState()
+    val showPrivacyOptions by privacyOptionsRequired.collectAsState()
     var inGame by rememberSaveable { mutableStateOf(false) }
 
     Box(
@@ -106,6 +113,7 @@ private fun PopTubesRoot(
                     vm.setMusic(enabled)
                     onMusicChange(enabled)
                 },
+                onPrivacyOptions = onPrivacyOptions.takeIf { showPrivacyOptions },
             )
         }
     }

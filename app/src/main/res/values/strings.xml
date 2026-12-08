@@ -16,6 +16,8 @@
     <string name="reward_extra_tube">▶ +1 tube</string>
     <string name="reward_skip">▶ Skip</string>
 
+    <string name="reward_unavailable">Ad not available right now. Try again in a moment.</string>
+    <string name="privacy_options">Privacy options</string>
     <string name="stuck_title">No moves left</string>
     <string name="stuck_message">Undo a move, restart the level or get an extra tube.</string>
 

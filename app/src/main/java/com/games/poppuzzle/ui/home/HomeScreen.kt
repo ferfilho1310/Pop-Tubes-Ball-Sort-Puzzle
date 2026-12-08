@@ -17,6 +17,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,8 @@ fun HomeScreen(
     onHapticsChange: (Boolean) -> Unit,
     onMusicChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    /** Botão "Opções de privacidade": só aparece quando a lei do país do jogador exige (UMP). */
+    onPrivacyOptions: (() -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxSize().padding(24.dp),
@@ -75,6 +78,11 @@ fun HomeScreen(
         SettingRow(stringResource(R.string.setting_color_blind), colorBlind, onColorBlindChange)
         SettingRow(stringResource(R.string.setting_music), music, onMusicChange)
         SettingRow(stringResource(R.string.setting_haptics), haptics, onHapticsChange)
+        if (onPrivacyOptions != null) {
+            TextButton(onClick = onPrivacyOptions) {
+                Text(stringResource(R.string.privacy_options), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

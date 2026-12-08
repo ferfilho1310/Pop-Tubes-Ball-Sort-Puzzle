@@ -14,6 +14,8 @@
     <string name="reward_extra_tube">▶ +1 tubo</string>
     <string name="reward_skip">▶ Pular</string>
 
+    <string name="reward_unavailable">Anúncio indisponível agora. Tente de novo em instantes.</string>
+    <string name="privacy_options">Opções de privacidade</string>
     <string name="stuck_title">Sem movimentos</string>
     <string name="stuck_message">Desfaça um movimento, reinicie a fase ou ganhe um tubo extra.</string>
 
