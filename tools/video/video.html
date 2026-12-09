@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin:0; padding:0; }
+  body { overflow:hidden; font-family:Roboto, sans-serif; color:#fff; position:relative;
+         background:radial-gradient(120% 75% at 50% 0%, #8A3FFC 0%, #4A1FA8 45%, #1E0F45 100%); }
+  .glow { position:absolute; border-radius:50%; background:radial-gradient(circle, rgba(255,79,163,.33), rgba(255,79,163,0) 65%); }
+  .cap { position:absolute; display:flex; flex-direction:column; justify-content:center; text-align:center; }
+  .cap h1 { margin:0; font-weight:900; letter-spacing:-1.5px; line-height:1.04; text-shadow:0 6px 30px rgba(0,0,0,.3); }
+  .cap p { margin:.45em 0 0; font-weight:500; color:#F3EAFF; line-height:1.2; }
+  .phone { position:absolute; background:#0B0620; box-shadow:0 40px 90px rgba(0,0,0,.55), inset 0 0 0 3px rgba(255,255,255,.12); }
+  .screen { position:absolute; width:360px; height:780px; transform-origin:0 0; overflow:hidden;
+            background:linear-gradient(180deg,#2A1458,#120A2E); }
+  .status { height:28px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:13px; font-weight:500; opacity:.92; }
+  .game { position:absolute; top:28px; left:0; right:0; bottom:16px; padding:8px 12px; display:flex; flex-direction:column; }
+  .top { display:flex; align-items:center; height:48px; }
+  .top .btn { width:56px; text-align:center; font-size:26px; color:#FF4FA3; }
+  .top .title { flex:1; text-align:center; font-size:22px; font-weight:700; }
+  .moves { text-align:center; font-size:14px; color:#D9CCF5; margin-top:2px; }
+  canvas { flex:1; width:100%; margin:8px 0; }
+  .actions { display:flex; justify-content:center; gap:8px; padding-bottom:8px; }
+  .tonal { height:40px; padding:0 20px; border-radius:20px; background:#4A4458; color:#E8DEF8; font-size:14px; font-weight:500; display:flex; align-items:center; }
+  .overlay { position:absolute; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; }
+  .card { width:296px; background:#231447; border-radius:28px; padding:28px; box-sizing:border-box; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  .card h2 { margin:0; font-size:24px; font-weight:700; }
+  .stars { font-size:40px; color:#FFD54F; margin:12px 0 8px; letter-spacing:2px; }
+  .muted { color:#D9CCF5; font-size:14px; }
+  .primary { margin-top:20px; height:52px; border-radius:26px; background:#FF4FA3; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .end { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+         background:radial-gradient(120% 75% at 50% 0%, #8A3FFC 0%, #4A1FA8 45%, #1E0F45 100%); }
+  .end img { display:block; }
+  .end h1 { margin:0; font-weight:900; letter-spacing:-1px; }
+  .end .sub { color:#F3EAFF; font-weight:500; }
+  .end .cta { background:#FF4FA3; border-radius:999px; font-weight:800; box-shadow:0 12px 40px rgba(255,79,163,.45); }
+  .end .store { color:#F3EAFF; opacity:.9; }
+  .tap { position:absolute; border-radius:50%; border:3px solid rgba(255,255,255,.9); pointer-events:none; }
+</style>
+</head>
+<body>
+<div class="glow" id="glow"></div>
+<div class="cap" id="cap"><h1 id="t"></h1><p id="s"></p></div>
+<div class="phone" id="phone">
+  <div class="screen" id="screen">
+    <div class="status"><span>9:41</span><span>▮▮▮ ▭</span></div>
+    <div class="game">
+      <div class="top"><div class="btn">←</div><div class="title" id="title"></div><div class="btn">↻</div></div>
+      <div class="moves" id="moves"></div>
+      <canvas id="c"></canvas>
+      <div class="actions"><div class="tonal" id="undo"></div><div class="tonal" id="tube"></div></div>
+    </div>
+    <div class="overlay" id="win" style="display:none"><div class="card" id="card"><h2 id="wt"></h2><div class="stars">★★★</div>
+      <div class="muted" id="wm"></div><div class="primary" id="wn"></div></div></div>
+  </div>
+</div>
+<div class="end" id="end" style="display:none">
+  <img src="logo_mark.svg" id="elogo"><h1 id="eh">Pop Tubes</h1><div class="sub" id="es">Ball Sort Puzzle</div>
+  <div class="cta" id="ecta"></div><div class="store" id="est"></div>
+</div>
+<script>
+const P = new URLSearchParams(location.search);
+const W = +P.get('w'), H = +P.get('h'), lang = P.get('lang') || 'pt';
+const DATA = JSON.parse(decodeURIComponent(P.get('data')));
+document.body.style.width = W+'px'; document.body.style.height = H+'px';
+const T = lang === 'en' ? {
+  level:n=>`Level ${n}`, moves:(m,p)=>`Moves: ${m} · Goal: ${p}`, undo:'↶ Undo (3)', tube:'▶ +1 tube',
+  win:'Level complete!', winMoves:m=>`${m} moves`, next:'Next level',
+  caps:[['Can you sort<br>the colors?','Tap a tube, then another'],['Satisfying<br>and relaxing','One ball at a time'],
+        ['It keeps getting<br>harder 🔥','1,500+ levels to beat']],
+  cta:'Download free', store:'Available on Google Play'
+} : {
+  level:n=>`Fase ${n}`, moves:(m,p)=>`Movimentos: ${m} · Meta: ${p}`, undo:'↶ Desfazer (3)', tube:'▶ +1 tubo',
+  win:'Fase concluída!', winMoves:m=>`${m} movimentos`, next:'Próxima fase',
+  caps:[['Consegue ordenar<br>as cores?','Toque num tubo, depois em outro'],['Relaxante e<br>viciante','Uma bolinha de cada vez'],
+        ['Fica cada vez<br>mais difícil 🔥','Mais de 1.500 fases']],
+  cta:'Baixe grátis', store:'Disponível no Google Play'
+};
+const COLORS = ['#E53935','#1E88E5','#43A047','#FDD835','#8E24AA','#FB8C00','#26C6DA','#F06292','#AEEA00','#8D6E63','#ECEFF1','#3949AB'];
+
+// ---------- layout per format ----------
+const $ = id => document.getElementById(id);
+const orient = W > H*1.2 ? 'land' : (H > W*1.2 ? 'port' : 'sq');
+let capBox, phoneH;
+if (orient === 'port') { capBox = [60, 90, W-120, 360]; phoneH = H - 520; }
+else if (orient === 'sq') { capBox = [40, 30, W-80, 210]; phoneH = H - 270; }
+else { capBox = [80, 0, W*0.48, H]; phoneH = H - 90; }
+const scale = (phoneH - 40) / 780, bez = 20*scale/1.75;
+const scrW = 360*scale, scrH = 780*scale, phW = scrW + bez*2, phH = scrH + bez*2;
+let phX = orient === 'land' ? W*0.56 + (W*0.44 - phW)/2 : (W - phW)/2;
+let phY = orient === 'land' ? (H - phH)/2 : H - phH - (orient==='port' ? 60 : 30);
+Object.assign($('phone').style, {left:phX+'px', top:phY+'px', width:phW+'px', height:phH+'px', borderRadius:(46*scale)+'px'});
+Object.assign($('screen').style, {left:bez+'px', top:bez+'px', transform:`scale(${scale})`, borderRadius:(36)+'px'});
+Object.assign($('cap').style, {left:capBox[0]+'px', top:capBox[1]+'px', width:capBox[2]+'px', height:capBox[3]+'px'});
+const fs = orient==='port' ? 92 : orient==='sq' ? 64 : 96*Math.min(1,H/1080);
+$('t').style.fontSize = fs+'px'; $('s').style.fontSize = (fs*0.48)+'px';
+const gs = Math.max(W,H)*0.8; Object.assign($('glow').style,{width:gs+'px',height:gs+'px',left:(phX+phW/2-gs/2)+'px',top:(phY+phH*0.45-gs/2)+'px'});
+// end card sizes
+const u = Math.min(W,H)/1080;
+$('elogo').style.width = (300*u)+'px'; $('elogo').style.height=(336*u)+'px';
+$('eh').style.fontSize=(130*u)+'px'; $('eh').style.marginTop=(30*u)+'px'; $('es').style.fontSize=(50*u)+'px';
+Object.assign($('ecta').style,{fontSize:(64*u)+'px', padding:`${28*u}px ${80*u}px`, marginTop:(70*u)+'px'});
+$('est').style.fontSize=(40*u)+'px'; $('est').style.marginTop=(36*u)+'px';
+$('ecta').textContent = T.cta; $('est').textContent = T.store;
+$('undo').textContent = T.undo; $('tube').textContent = T.tube;
+$('wt').textContent = T.win; $('wn').textContent = T.next;
+
+// ---------- timeline ----------
+const MOVE = 0.62;
+function buildScene(lv, start, firstMoveAt) {
+  const states = [lv.tubes.map(t=>t.slice())], ev = [];
+  let st = states[0];
+  lv.sol.forEach(([i,j], k) => {
+    const t0 = firstMoveAt + k*MOVE, col = st[i][st[i].length-1];
+    const next = st.map(t=>t.slice()); next[j].push(next[i].pop());
+    const full = next[j].length===4 && new Set(next[j]).size===1;
+    ev.push({t0, i, j, col, before: st, after: next, full});
+    st = next; states.push(next);
+  });
+  return {lv, start, ev, end: firstMoveAt + lv.sol.length*MOVE};
+}
+const A = buildScene({tubes:DATA.tubes, sol:DATA.sol}, 0, 0.7);
+const B = buildScene(DATA.big, 10.6, 11.1);
+const WIN_AT = A.end + 0.35, B_START = 10.6, END_AT = 15.8, TOTAL = 20;
+window.TIMES = {drops:[...A.ev, ...B.ev].map(e=>({t:e.t0+0.6, full:e.full})), win: WIN_AT, end: END_AT, total: TOTAL};
+
+function ease(x){ return x<0?0:x>1?1:(1-Math.cos(Math.PI*x))/2; }
+let curLayout = null;
+function layoutFor(w,h,n,cap){
+  const rows = n <= 6 ? 1 : 2, perRow = Math.ceil(n/rows), slotW = w/perRow, gapF = 0.6;
+  const byH = h / (rows*(cap+2.0) + (rows-1)*gapF), ball = Math.min(byH, slotW*0.62);
+  const tw = ball*1.25, th = ball*cap + ball*0.6, lift = ball*1.4, block = lift+th, gap = ball*gapF;
+  const total = rows*block + (rows-1)*gap, top = (h-total)/2, rects=[];
+  for (let i=0;i<n;i++){ const row=Math.floor(i/perRow), col=i%perRow, inRow=Math.min(perRow,n-row*perRow);
+    const start=(w-inRow*slotW)/2, cx=start+slotW*(col+0.5), tt=top+row*(block+gap)+lift;
+    rects.push({l:cx-tw/2,t:tt,r:cx+tw/2,b:tt+th,cx}); }
+  return {rects, ball};
+}
+function lerpColor(a,b,t){ const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)), pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
+  return 'rgb('+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t)).join(',')+')'; }
+function rr(g,x,y,w,h,r){ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function ball(g,x,y,R,id){ const col=COLORS[id%COLORS.length];
+  const gr=g.createRadialGradient(x-R*.35,y-R*.35,0,x-R*.35,y-R*.35,R*1.6);
+  gr.addColorStop(0,lerpColor(col,'#FFFFFF',.45)); gr.addColorStop(.5,col); gr.addColorStop(1,lerpColor(col,'#000000',.35));
+  g.fillStyle=gr; g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.fill();
+  g.fillStyle='rgba(255,255,255,.45)'; g.beginPath(); g.arc(x-R*.35,y-R*.38,R*.22,0,Math.PI*2); g.fill(); }
+
+const c = $('c'); const dpr = scale * 1.0;
+function drawBoard(tubes, moving, glows, taps){
+  const w=c.clientWidth, h=c.clientHeight; if (c.width!==Math.round(w*dpr)) { c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
+  const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const {rects, ball:B0}=layoutFor(w,h,tubes.length,4), R=B0*.46;
+  tubes.forEach((t,i)=>{ const r=rects[i], cr=(r.r-r.l)/2;
+    const gl = glows[i]||0;
+    if (gl>0){ const pad=B0*.22; g.fillStyle=`rgba(255,213,79,${.45*gl})`; rr(g,r.l-pad,r.t-pad,(r.r-r.l)+pad*2,(r.b-r.t)+pad*2,(r.r-r.l)); g.fill(); }
+    g.fillStyle='rgba(255,255,255,.07)'; rr(g,r.l,r.t,r.r-r.l,r.b-r.t,cr); g.fill();
+    g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=B0*.07; rr(g,r.l,r.t,r.r-r.l,r.b-r.t,cr); g.stroke();
+    t.forEach((col,k)=> ball(g, r.cx, r.b-B0*.3-B0*(k+.5), R, col));
+  });
+  if (moving){ const {i,j,col,p,fromK,toK}=moving, a=rects[i], b=rects[j];
+    const y0=a.b-B0*.3-B0*(fromK+.5), yUp=Math.min(a.t,b.t)-B0*.75, y1=b.b-B0*.3-B0*(toK+.5);
+    let x,y;
+    if (p<.3){ x=a.cx; y=y0+(yUp-y0)*ease(p/.3); }
+    else if (p<.65){ const q=ease((p-.3)/.35); x=a.cx+(b.cx-a.cx)*q; y=yUp-Math.sin(q*Math.PI)*B0*.25; }
+    else { x=b.cx; const q=Math.min(1,(p-.65)/.3); y=yUp+(y1-yUp)*q*q; }
+    ball(g,x,y,R,col);
+  }
+  taps.forEach(({i,a})=>{ const r=rects[i]; g.strokeStyle=`rgba(255,255,255,${.85*(1-a)})`; g.lineWidth=B0*.08;
+    g.beginPath(); g.arc(r.cx,(r.t+r.b)/2,B0*(.6+a*1.0),0,Math.PI*2); g.stroke(); });
+}
+
+function sceneAt(S, t){
+  let tubes = S.lv.tubes, moving=null, glows={}, taps=[], moves=0;
+  for (const e of S.ev){
+    if (t >= e.t0+MOVE){ tubes=e.after; moves++; if (e.full){ const a=(t-(e.t0+MOVE))/0.7; if(a<1) glows[e.j]=Math.sin(a*Math.PI); } continue; }
+    if (t >= e.t0){ const p=(t-e.t0)/MOVE; const before=e.before.map(x=>x.slice()); before[e.i].pop();
+      tubes=before; moving={i:e.i,j:e.j,col:e.col,p,fromK:e.before[e.i].length-1,toK:e.before[e.j].length};
+      if (p<.35) taps.push({i:e.i,a:p/.35}); if (p>.3&&p<.65) taps.push({i:e.j,a:(p-.3)/.35}); }
+    break;
+  }
+  return {tubes,moving,glows,taps,moves};
+}
+
+let lastCap = -1;
+function setCap(k, t, t0){
+  const el=$('cap');
+  if (k<0){ el.style.opacity=0; return; }
+  if (k!==lastCap){ $('t').innerHTML=T.caps[k][0]; $('s').innerHTML=T.caps[k][1]; lastCap=k; }
+  const a=Math.min(1,(t-t0)/0.35); el.style.opacity=a; el.style.transform=`translateY(${(1-ease(a))*30}px)`;
+}
+
+window.draw = function(t){
+  const endA = Math.min(1, Math.max(0,(t-END_AT)/0.45));
+  $('end').style.display = t>=END_AT ? 'flex' : 'none'; $('end').style.opacity = endA;
+  if (t>=END_AT){ const pop=ease(Math.min(1,(t-END_AT-0.2)/0.5)); $('elogo').style.transform=`scale(${0.7+0.3*pop})`;
+    const pulse=1+0.04*Math.sin((t-END_AT)*5); $('ecta').style.transform=`scale(${pulse})`; }
+  if (t < B_START){
+    const s=sceneAt(A,t); $('title').textContent=T.level(12); $('moves').textContent=T.moves(s.moves,DATA.sol.length);
+    drawBoard(s.tubes,s.moving,s.glows,s.taps);
+    const w=t>=WIN_AT; $('win').style.display=w?'flex':'none';
+    if (w){ const a=Math.min(1,(t-WIN_AT)/0.35); $('win').style.opacity=a; $('card').style.transform=`scale(${0.8+0.2*ease(a)})`;
+      $('wm').textContent=T.winMoves(DATA.sol.length); }
+    if (t<4.3) setCap(0,t,0); else setCap(1,t,4.3);
+    $('screen').style.opacity = t > B_START-0.3 ? Math.max(0,(B_START-t)/0.3) : 1;
+  } else {
+    $('win').style.display='none';
+    const s=sceneAt(B,t); $('title').textContent=T.level(DATA.big.n); $('moves').textContent=T.moves(DATA.big.moves0+s.moves,DATA.big.par);
+    drawBoard(s.tubes,s.moving,s.glows,s.taps);
+    $('screen').style.opacity = Math.min(1,(t-B_START)/0.3);
+    setCap(2,t,B_START);
+  }
+};
+document.body.dataset.ready='1';
+</script>
+</body>
+</html>
