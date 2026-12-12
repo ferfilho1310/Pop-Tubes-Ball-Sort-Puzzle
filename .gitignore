@@ -22,3 +22,9 @@ keystore.properties
 
 # Config do Firebase (fica só na sua máquina; o repositório é público)
 app/google-services.json
+
+# Configurações locais do Android Studio (mudam sozinhas a cada abertura)
+.idea/
+
+# AAB/APK gerados para a Play Store
+/app/release/
