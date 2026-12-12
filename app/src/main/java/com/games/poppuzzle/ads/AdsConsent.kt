@@ -1,5 +1,6 @@
 package com.games.poppuzzle.ads
 
+import com.games.poppuzzle.observability.Diagnostics
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -41,12 +42,19 @@ class AdsConsent(context: Context) {
             params,
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
-                    formError?.let { Log.w(TAG, "Formulário de consentimento: ${it.message}") }
+                    formError?.let {
+                        Log.w(TAG, "Formulário de consentimento: ${it.message}")
+                        Diagnostics.log("consent: erro no formulário: ${it.message}")
+                    }
+                    Diagnostics.log("consent: canRequestAds=${consent.canRequestAds()}")
                     updatePrivacyOptions()
                     if (consent.canRequestAds()) start(onAdsReady)
                 }
             },
-            { error -> Log.w(TAG, "Consentimento não atualizado: ${error.message}") },
+            { error ->
+                Log.w(TAG, "Consentimento não atualizado: ${error.message}")
+                Diagnostics.log("consent: não atualizado: ${error.message}")
+            },
         )
         // Consentimento de uma sessão anterior já permite anúncios: não precisa esperar a rede.
         if (consent.canRequestAds()) start(onAdsReady)
@@ -66,6 +74,7 @@ class AdsConsent(context: Context) {
     private fun start(onAdsReady: () -> Unit) {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
+            Diagnostics.log("ads: MobileAds.initialize")
             MobileAds.initialize(appContext) {}
             launch(Dispatchers.Main) { onAdsReady() }
         }

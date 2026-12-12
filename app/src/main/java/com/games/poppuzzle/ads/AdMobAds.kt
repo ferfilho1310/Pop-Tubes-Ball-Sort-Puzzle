@@ -1,5 +1,6 @@
 package com.games.poppuzzle.ads
 
+import com.games.poppuzzle.observability.Diagnostics
 import android.app.Activity
 import android.content.Context
 import android.os.Handler
@@ -45,6 +46,7 @@ class AdMobInterstitialAds(context: Context, private val adUnitId: String) : Int
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 Log.i(TAG, "Intersticial não carregou: ${error.message}")
+                Diagnostics.log("$TAG: " + "Intersticial não carregou: ${error.message}")
                 loading = false
                 handler.postDelayed({ preload() }, retryDelayMs(failures++))
             }
@@ -67,6 +69,7 @@ class AdMobInterstitialAds(context: Context, private val adUnitId: String) : Int
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 Log.i(TAG, "Intersticial não abriu: ${error.message}")
+                Diagnostics.log("$TAG: " + "Intersticial não abriu: ${error.message}")
                 onFinished()
                 preload()
             }
@@ -99,6 +102,7 @@ class AdMobRewardedAds(context: Context, private val adUnitId: String) : Rewarde
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 Log.i(TAG, "Premiado não carregou: ${error.message}")
+                Diagnostics.log("$TAG: " + "Premiado não carregou: ${error.message}")
                 loading = false
                 handler.postDelayed({ preload() }, retryDelayMs(failures++))
             }
@@ -118,6 +122,7 @@ class AdMobRewardedAds(context: Context, private val adUnitId: String) : Rewarde
             override fun onAdDismissedFullScreenContent() = preload()
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 Log.i(TAG, "Premiado não abriu: ${error.message}")
+                Diagnostics.log("$TAG: " + "Premiado não abriu: ${error.message}")
                 preload()
             }
         }

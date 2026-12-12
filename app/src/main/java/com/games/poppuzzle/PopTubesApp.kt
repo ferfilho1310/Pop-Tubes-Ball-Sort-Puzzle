@@ -9,22 +9,22 @@ import com.games.poppuzzle.ads.InterstitialAds
 import com.games.poppuzzle.ads.NoInterstitialAds
 import com.games.poppuzzle.ads.RewardedAds
 import com.games.poppuzzle.analytics.AnalyticsLogger
-import com.games.poppuzzle.analytics.FirebaseAnalyticsLogger
 import com.games.poppuzzle.audio.MusicPlayer
 import com.games.poppuzzle.data.AssetLevelSource
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
 import com.games.poppuzzle.data.SharedPrefsProgressStore
+import com.games.poppuzzle.observability.FirebaseObservability
 
 /** Dependências do app, criadas uma vez. Substitui um framework de DI enquanto o app é pequeno. */
-class AppContainer(app: Application) {
+class AppContainer(app: Application, analyticsLogger: AnalyticsLogger) {
     val levels: LevelSource = AssetLevelSource(app)
     val progress: ProgressStore = SharedPrefsProgressStore(app)
     val music: MusicPlayer = MusicPlayer(app)
     val adsConsent = AdsConsent(app)
 
-    /** Google Analytics for Firebase (config em app/google-services.json). */
-    val analytics: AnalyticsLogger = FirebaseAnalyticsLogger(app)
+    /** Google Analytics for Firebase, com trilha no Crashlytics (ou NoAnalytics sem google-services.json). */
+    val analytics: AnalyticsLogger = analyticsLogger
 
     // IDs vêm de app/build.gradle.kts (debug usa sempre os IDs de teste do Google).
     private val admobInterstitial = BuildConfig.ADMOB_INTERSTITIAL_ID.takeIf { it.isNotBlank() }
@@ -50,6 +50,7 @@ class PopTubesApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        val analytics = FirebaseObservability.install(this)
+        container = AppContainer(this, analytics)
     }
 }

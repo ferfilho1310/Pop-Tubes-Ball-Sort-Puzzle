@@ -1,7 +1,13 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.google.services)
+}
+
+// Firebase (Analytics + Crashlytics): os plugins só entram quando app/google-services.json existe.
+// Sem o arquivo o projeto compila normalmente, sem Firebase (o app usa NoAnalytics/NoCrashReporter).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 // ---------------------------------------------------------------------------
@@ -38,11 +44,13 @@ android {
 
     buildTypes {
         debug {
+            manifestPlaceholders["crashlyticsEnabled"] = "false"
             manifestPlaceholders["admobAppId"] = testAppId
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoted(testInterstitialId))
             buildConfigField("String", "ADMOB_REWARDED_ID", quoted(testRewardedId))
         }
         release {
+            manifestPlaceholders["crashlyticsEnabled"] = "true"
             // Sem o ID do app o SDK não inicia; com IDs vazios o build de publicação é bloqueado (checkAdMobIds).
             manifestPlaceholders["admobAppId"] = admobAppId.ifBlank { testAppId }
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoted(admobInterstitialId))
@@ -76,6 +84,8 @@ val checkAdMobIds = tasks.register("checkAdMobIds") {
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkAdMobIds) }
 
 dependencies {
+    implementation(libs.firebase.crashlytics)
+    debugImplementation(libs.leakcanary.android)
     implementation(project(":core:game"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.play.services.ads)

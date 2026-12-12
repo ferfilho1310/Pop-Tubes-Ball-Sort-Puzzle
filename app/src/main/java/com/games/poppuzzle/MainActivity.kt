@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.observability.FirebaseObservability
 import com.games.poppuzzle.ui.game.GameScreen
 import com.games.poppuzzle.ui.game.GameViewModel
 import com.games.poppuzzle.ui.home.HomeScreen
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FirebaseObservability.maybeTestCrash(this)
         enableEdgeToEdge()
         val container = (application as PopTubesApp).container
         val rewardedAds = container.rewardedAds

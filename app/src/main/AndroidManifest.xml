@@ -13,6 +13,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Poppuzzle">
 
+        <!-- Crashlytics: desligado no debug e ligado no release (app/build.gradle.kts). -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="${crashlyticsEnabled}" />
+
         <!-- ID do app no AdMob (vem de app/build.gradle.kts). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
