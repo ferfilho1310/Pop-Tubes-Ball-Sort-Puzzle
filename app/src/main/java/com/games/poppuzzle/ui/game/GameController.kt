@@ -2,6 +2,9 @@ package com.games.poppuzzle.ui.game
 
 import com.games.poppuzzle.ads.InterstitialPolicy
 import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.analytics.AnalyticsLogger
+import com.games.poppuzzle.analytics.GameEvents
+import com.games.poppuzzle.analytics.NoAnalytics
 import com.games.poppuzzle.core.Board
 import com.games.poppuzzle.core.GameSession
 import com.games.poppuzzle.core.REWARDED_UNDOS
@@ -50,7 +53,10 @@ class GameController(
     private val levels: LevelSource,
     private val progress: ProgressStore,
     private val interstitials: InterstitialPolicy = InterstitialPolicy(),
+    analytics: AnalyticsLogger = NoAnalytics,
 ) {
+    private val events = GameEvents(analytics)
+    private var startLogged = -1
     private var session: GameSession
     private var eventId = 0L
 
@@ -80,7 +86,10 @@ class GameController(
     /** Botão Jogar: continua a fase em andamento ou abre a fase salva. */
     fun play() {
         val current = _state.value
-        if (current.levelNumber == progress.currentLevel && !current.isWon) return
+        if (current.levelNumber == progress.currentLevel && !current.isWon) {
+            logStartOnce(current.levelNumber, current.isChallenge)
+            return
+        }
         startLevel()
     }
 
@@ -98,6 +107,14 @@ class GameController(
             invalidTap = null,
             completedTube = null,
         ).withSession(session)
+        startLogged = -1
+        logStartOnce(level.number, level.isChallenge)
+    }
+
+    private fun logStartOnce(level: Int, challenge: Boolean) {
+        if (startLogged == level) return
+        startLogged = level
+        events.levelStart(level, challenge)
     }
 
     fun onTubeTapped(index: Int) {
@@ -123,8 +140,14 @@ class GameController(
                     val destination = session.board.tubes[index]
                     val won = session.isWon
                     if (won) {
+                        val firstClear = current.levelNumber >= progress.currentLevel
                         progress.currentLevel = maxOf(progress.currentLevel, current.levelNumber + 1)
                         interstitials.onLevelCompleted()
+                        events.levelComplete(
+                            level = current.levelNumber, moves = session.moveCount, par = current.par,
+                            stars = starsFor(session.moveCount, current.par), challenge = current.isChallenge,
+                            firstClear = firstClear,
+                        )
                     }
                     _state.value = current.copy(
                         selected = null,
@@ -147,6 +170,7 @@ class GameController(
     }
 
     fun restart() {
+        events.levelRestart(_state.value.levelNumber, session.moveCount)
         session.restart()
         _state.value = _state.value.copy(selected = null, lastMove = null, isWon = false).withSession(session)
     }
@@ -154,6 +178,7 @@ class GameController(
     /** Chamado depois que o anúncio premiado confirmou a recompensa. */
     fun grantReward(type: RewardType) {
         interstitials.onRewardedWatched()
+        events.rewardEarned(type, _state.value.levelNumber)
         when (type) {
             RewardType.MORE_UNDOS -> session.addUndos(REWARDED_UNDOS)
             RewardType.EXTRA_TUBE -> session.addExtraTube()
@@ -179,16 +204,19 @@ class GameController(
 
     fun setColorBlind(enabled: Boolean) {
         progress.colorBlind = enabled
+        events.setting("color_blind", enabled)
         _state.value = _state.value.copy(colorBlind = enabled)
     }
 
     fun setHaptics(enabled: Boolean) {
         progress.haptics = enabled
+        events.setting("haptics", enabled)
         _state.value = _state.value.copy(haptics = enabled)
     }
 
     fun setMusic(enabled: Boolean) {
         progress.music = enabled
+        events.setting("music", enabled)
         _state.value = _state.value.copy(music = enabled)
     }
 

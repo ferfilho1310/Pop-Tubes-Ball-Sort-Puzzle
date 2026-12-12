@@ -7,14 +7,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.games.poppuzzle.PopTubesApp
 import com.games.poppuzzle.ads.InterstitialPolicy
 import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.analytics.AnalyticsLogger
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
 import kotlinx.coroutines.flow.StateFlow
 
 /** Mantém a partida viva em rotações de tela e repassa tudo ao [GameController]. */
-class GameViewModel(levels: LevelSource, progress: ProgressStore) : ViewModel() {
+class GameViewModel(levels: LevelSource, progress: ProgressStore, analytics: AnalyticsLogger) : ViewModel() {
 
-    private val controller = GameController(levels, progress, InterstitialPolicy())
+    private val controller = GameController(levels, progress, InterstitialPolicy(), analytics)
 
     val state: StateFlow<GameUiState> = controller.state
     val savedLevel: Int get() = controller.savedLevel
@@ -35,7 +36,7 @@ class GameViewModel(levels: LevelSource, progress: ProgressStore) : ViewModel() 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PopTubesApp
-                GameViewModel(app.container.levels, app.container.progress)
+                GameViewModel(app.container.levels, app.container.progress, app.container.analytics)
             }
         }
     }

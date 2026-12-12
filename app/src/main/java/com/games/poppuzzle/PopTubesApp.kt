@@ -8,6 +8,8 @@ import com.games.poppuzzle.ads.InstantRewardedAds
 import com.games.poppuzzle.ads.InterstitialAds
 import com.games.poppuzzle.ads.NoInterstitialAds
 import com.games.poppuzzle.ads.RewardedAds
+import com.games.poppuzzle.analytics.AnalyticsLogger
+import com.games.poppuzzle.analytics.FirebaseAnalyticsLogger
 import com.games.poppuzzle.audio.MusicPlayer
 import com.games.poppuzzle.data.AssetLevelSource
 import com.games.poppuzzle.data.LevelSource
@@ -20,6 +22,9 @@ class AppContainer(app: Application) {
     val progress: ProgressStore = SharedPrefsProgressStore(app)
     val music: MusicPlayer = MusicPlayer(app)
     val adsConsent = AdsConsent(app)
+
+    /** Google Analytics for Firebase (config em app/google-services.json). */
+    val analytics: AnalyticsLogger = FirebaseAnalyticsLogger(app)
 
     // IDs vêm de app/build.gradle.kts (debug usa sempre os IDs de teste do Google).
     private val admobInterstitial = BuildConfig.ADMOB_INTERSTITIAL_ID.takeIf { it.isNotBlank() }
