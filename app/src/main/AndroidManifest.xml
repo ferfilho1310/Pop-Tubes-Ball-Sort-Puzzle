@@ -18,6 +18,11 @@
             android:name="firebase_crashlytics_collection_enabled"
             android:value="${crashlyticsEnabled}" />
 
+        <!-- Play Games (salvamento na nuvem): ID do projeto vem de app/build.gradle.kts (playGamesProjectId). -->
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/game_services_project_id" />
+
         <!-- ID do app no AdMob (vem de app/build.gradle.kts). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"

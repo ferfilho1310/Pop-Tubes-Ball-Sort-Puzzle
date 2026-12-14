@@ -24,4 +24,12 @@
     <string name="win_title">Level complete!</string>
     <string name="win_moves">%1$d moves</string>
     <string name="next_level">Next level</string>
+
+    <string name="remove_ads_buy">Remove ads · %1$s</string>
+    <string name="remove_ads_owned">✓ No ads between levels</string>
+    <string name="remove_ads_pending">Payment pending…</string>
+    <string name="cloud_sign_in">Sign in to Play Games to save your progress</string>
+    <string name="cloud_syncing">Syncing with Play Games…</string>
+    <string name="cloud_synced">☁ Progress saved on Play Games</string>
+    <string name="cloud_error">Couldn\'t reach Play Games. Tap to try again.</string>
 </resources>

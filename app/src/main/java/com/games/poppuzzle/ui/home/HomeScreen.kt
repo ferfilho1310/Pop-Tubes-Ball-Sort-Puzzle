@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,9 +26,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.games.poppuzzle.R
+import com.games.poppuzzle.billing.RemoveAdsState
+import com.games.poppuzzle.cloud.CloudState
 import com.games.poppuzzle.ui.theme.Pop
 
 @Composable
@@ -43,6 +47,10 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** Botão "Opções de privacidade": só aparece quando a lei do país do jogador exige (UMP). */
     onPrivacyOptions: (() -> Unit)? = null,
+    removeAds: RemoveAdsState = RemoveAdsState.Unavailable,
+    onRemoveAds: () -> Unit = {},
+    cloud: CloudState = CloudState.Disabled,
+    onCloudSignIn: () -> Unit = {},
 ) {
     Column(
         modifier.fillMaxSize().padding(24.dp),
@@ -74,7 +82,10 @@ fun HomeScreen(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(12.dp))
+        RemoveAdsRow(removeAds, onRemoveAds)
+        CloudRow(cloud, onCloudSignIn)
+        Spacer(Modifier.height(28.dp))
         SettingRow(stringResource(R.string.setting_color_blind), colorBlind, onColorBlindChange)
         SettingRow(stringResource(R.string.setting_music), music, onMusicChange)
         SettingRow(stringResource(R.string.setting_haptics), haptics, onHapticsChange)
@@ -94,5 +105,36 @@ private fun SettingRow(label: String, checked: Boolean, onChange: (Boolean) -> U
     ) {
         Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Compra "remover anúncios": botão com o preço da Play, ou o selo de já comprado. */
+@Composable
+private fun RemoveAdsRow(state: RemoveAdsState, onBuy: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when (state) {
+        is RemoveAdsState.ForSale -> OutlinedButton(onClick = onBuy, shape = RoundedCornerShape(24.dp)) {
+            Text(stringResource(R.string.remove_ads_buy, state.price), color = Color.White)
+        }
+        RemoveAdsState.Pending -> Text(stringResource(R.string.remove_ads_pending), color = muted, fontSize = 14.sp)
+        RemoveAdsState.Owned -> Text(stringResource(R.string.remove_ads_owned), color = muted, fontSize = 14.sp)
+        RemoveAdsState.Unavailable -> Unit
+    }
+}
+
+/** Situação do salvamento no Play Games. */
+@Composable
+private fun CloudRow(state: CloudState, onSignIn: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when (state) {
+        CloudState.Disabled -> Unit
+        CloudState.SignedOut -> TextButton(onClick = onSignIn) {
+            Text(stringResource(R.string.cloud_sign_in), color = muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+        CloudState.Error -> TextButton(onClick = onSignIn) {
+            Text(stringResource(R.string.cloud_error), color = muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+        CloudState.Syncing -> Text(stringResource(R.string.cloud_syncing), color = muted, fontSize = 14.sp)
+        CloudState.Synced -> Text(stringResource(R.string.cloud_synced), color = muted, fontSize = 14.sp)
     }
 }

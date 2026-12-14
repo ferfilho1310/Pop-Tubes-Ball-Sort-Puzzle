@@ -14,6 +14,8 @@ firebaseBom = "35.3.0"
 googleServices = "4.6.0"
 firebaseCrashlyticsPlugin = "3.0.8"
 leakcanary = "2.14"
+billing = "9.2.1"
+playGamesV2 = "22.1.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -38,6 +40,8 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
+billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
+play-services-games-v2 = { group = "com.google.android.gms", name = "play-services-games-v2", version.ref = "playGamesV2" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

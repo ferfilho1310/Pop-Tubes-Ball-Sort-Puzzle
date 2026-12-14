@@ -24,6 +24,12 @@ val testAppId = "ca-app-pub-3940256099942544~3347511713"
 val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
 val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
 
+// ---------------------------------------------------------------------------
+// Play Games (salvamento na nuvem): ID do projeto em Play Console > Play Games Services >
+// Configuração e gerenciamento > Configuração (número de ~12 dígitos). Vazio = recurso desligado.
+// ---------------------------------------------------------------------------
+val playGamesProjectId = ""
+
 fun quoted(value: String) = "\"$value\""
 
 android {
@@ -36,8 +42,11 @@ android {
         applicationId = "com.games.poppuzzle"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
+        // Play Games: o SDK lê o ID por um recurso de texto (número puro no manifest vira inteiro).
+        resValue("string", "game_services_project_id", playGamesProjectId)
+        buildConfigField("boolean", "PLAY_GAMES_ENABLED", playGamesProjectId.isNotBlank().toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -66,6 +75,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true // AGP 9 desliga por padrão; precisamos do game_services_project_id
     }
 }
 
@@ -90,6 +100,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.play.services.ads)
     implementation(libs.user.messaging.platform)
+    implementation(libs.billing)
+    implementation(libs.play.services.games.v2)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(platform(libs.androidx.compose.bom))

@@ -10,6 +10,11 @@ import com.games.poppuzzle.ads.NoInterstitialAds
 import com.games.poppuzzle.ads.RewardedAds
 import com.games.poppuzzle.analytics.AnalyticsLogger
 import com.games.poppuzzle.audio.MusicPlayer
+import com.games.poppuzzle.billing.PlayRemoveAdsBilling
+import com.games.poppuzzle.billing.RemoveAdsBilling
+import com.games.poppuzzle.cloud.CloudSave
+import com.games.poppuzzle.cloud.NoCloudSave
+import com.games.poppuzzle.cloud.PlayGamesCloud
 import com.games.poppuzzle.data.AssetLevelSource
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
@@ -37,9 +42,16 @@ class AppContainer(app: Application, analyticsLogger: AnalyticsLogger) {
     /** Sem bloco de premiado configurado, as ajudas são entregues sem anúncio. */
     val rewardedAds: RewardedAds = admobRewarded ?: InstantRewardedAds()
 
+    /** Compra única "remover anúncios" (Google Play Billing). */
+    val removeAds: RemoveAdsBilling = PlayRemoveAdsBilling(app, progress, analytics).also { it.start() }
+
+    /** Progresso na nuvem (Play Games). Desligado enquanto o ID do projeto não estiver em app/build.gradle.kts. */
+    val cloud: CloudSave =
+        if (BuildConfig.PLAY_GAMES_ENABLED) PlayGamesCloud(app) else NoCloudSave()
+
     /** Chamado quando o consentimento permite anúncios e o SDK terminou de iniciar. */
     fun onAdsReady() {
-        admobInterstitial?.preload()
+        if (!progress.adsRemoved) admobInterstitial?.preload()
         admobRewarded?.preload()
     }
 }

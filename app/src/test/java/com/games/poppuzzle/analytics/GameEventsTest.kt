@@ -32,6 +32,7 @@ class GameEventsTest {
         override var colorBlind = false
         override var haptics = true
         override var music = true
+        override var adsRemoved = false
     }
 
     private fun win(c: GameController) { c.onTubeTapped(2); c.onTubeTapped(0) }

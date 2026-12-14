@@ -5,6 +5,7 @@ import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.analytics.AnalyticsLogger
 import com.games.poppuzzle.analytics.GameEvents
 import com.games.poppuzzle.analytics.NoAnalytics
+import com.games.poppuzzle.cloud.SaveData
 import com.games.poppuzzle.core.Board
 import com.games.poppuzzle.core.GameSession
 import com.games.poppuzzle.core.REWARDED_UNDOS
@@ -94,6 +95,12 @@ class GameController(
     }
 
     fun startLevel(number: Int = progress.currentLevel) {
+        loadLevel(number)
+        logStartOnce(number, _state.value.isChallenge)
+    }
+
+    /** Monta o tabuleiro da fase sem registrar "level_start" (usado ao restaurar da nuvem). */
+    private fun loadLevel(number: Int) {
         val level = levels.level(number)
         session = GameSession(level.board)
         _state.value = _state.value.copy(
@@ -108,7 +115,6 @@ class GameController(
             completedTube = null,
         ).withSession(session)
         startLogged = -1
-        logStartOnce(level.number, level.isChallenge)
     }
 
     private fun logStartOnce(level: Int, challenge: Boolean) {
@@ -197,7 +203,28 @@ class GameController(
     /** Ao tocar em "Próxima fase": mostrar o intersticial antes? (regra em [InterstitialPolicy]) */
     fun shouldShowInterstitial(): Boolean {
         val current = _state.value
-        return current.isWon && interstitials.shouldShow(current.levelNumber)
+        return current.isWon && !progress.adsRemoved && interstitials.shouldShow(current.levelNumber)
+    }
+
+    /** O que vai para a nuvem do Play Games. */
+    fun currentSave() = SaveData(progress.currentLevel, progress.colorBlind, progress.haptics, progress.music)
+
+    /**
+     * Aplica o salvamento da nuvem se ele estiver mais à frente ([SaveData.merge]).
+     * Se a tela estiver numa fase anterior, ela passa para a fase restaurada.
+     * Devolve o salvamento resultante (para regravar na nuvem quando o aparelho estiver à frente).
+     */
+    fun applyCloudSave(cloud: SaveData?): SaveData {
+        val local = currentSave()
+        val merged = SaveData.merge(local, cloud)
+        if (merged == local) return local
+        progress.currentLevel = merged.level
+        progress.colorBlind = merged.colorBlind
+        progress.haptics = merged.haptics
+        progress.music = merged.music
+        _state.value = _state.value.copy(colorBlind = merged.colorBlind, haptics = merged.haptics, music = merged.music)
+        if (_state.value.levelNumber < merged.level) loadLevel(merged.level)
+        return merged
     }
 
     fun onInterstitialShown() = interstitials.onInterstitialShown()

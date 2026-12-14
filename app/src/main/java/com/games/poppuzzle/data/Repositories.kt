@@ -16,7 +16,12 @@ class AssetLevelSource(context: Context) : LevelSource {
 
     override fun level(number: Int): Level = book.get(number)
 
+    override var adsRemoved: Boolean
+        get() = prefs.getBoolean(KEY_ADS_REMOVED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ADS_REMOVED, value).apply()
+
     private companion object {
+        const val KEY_ADS_REMOVED = "ads_removed"
         const val LEVELS_FILE = "levels.txt"
     }
 }

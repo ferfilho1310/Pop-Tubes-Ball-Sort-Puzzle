@@ -22,4 +22,12 @@
     <string name="win_title">Fase concluída!</string>
     <string name="win_moves">%1$d movimentos</string>
     <string name="next_level">Próxima fase</string>
+
+    <string name="remove_ads_buy">Remover anúncios · %1$s</string>
+    <string name="remove_ads_owned">✓ Sem anúncios entre fases</string>
+    <string name="remove_ads_pending">Pagamento pendente…</string>
+    <string name="cloud_sign_in">Entre no Play Games para salvar seu progresso</string>
+    <string name="cloud_syncing">Sincronizando com o Play Games…</string>
+    <string name="cloud_synced">☁ Progresso salvo no Play Games</string>
+    <string name="cloud_error">Não deu para falar com o Play Games. Toque para tentar de novo.</string>
 </resources>

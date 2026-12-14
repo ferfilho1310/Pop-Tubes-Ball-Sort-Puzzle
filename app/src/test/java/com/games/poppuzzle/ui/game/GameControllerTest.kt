@@ -1,6 +1,8 @@
 package com.games.poppuzzle.ui.game
 
 import com.games.poppuzzle.ads.RewardType
+import com.games.poppuzzle.ads.InterstitialPolicy
+import com.games.poppuzzle.cloud.SaveData
 import com.games.poppuzzle.core.Board
 import com.games.poppuzzle.core.Level
 import com.games.poppuzzle.data.LevelSource
@@ -28,6 +30,7 @@ class GameControllerTest {
         override var colorBlind: Boolean = false,
         override var haptics: Boolean = true,
         override var music: Boolean = true,
+        override var adsRemoved: Boolean = false,
     ) : ProgressStore
 
     private val progress = FakeProgress()
@@ -191,5 +194,44 @@ class GameControllerTest {
         assertEquals(3, GameController.starsFor(10, 10))
         assertEquals(2, GameController.starsFor(15, 10))
         assertEquals(1, GameController.starsFor(16, 10))
+    }
+
+    // ---- Remover anúncios -------------------------------------------------------------
+
+    private fun winLevel(c: GameController) { c.onTubeTapped(2); c.onTubeTapped(0) }
+
+    @Test
+    fun adsRemoved_neverShowsInterstitial() {
+        val p = FakeProgress(currentLevel = 5)
+        val c = GameController(FakeLevels(), p, InterstitialPolicy(everyLevels = 1, startLevel = 1, minIntervalMs = 0, rewardedCooldownMs = 0, clock = { 1_000_000L }))
+        c.play(); winLevel(c)
+        assertTrue(c.shouldShowInterstitial())
+        p.adsRemoved = true
+        assertFalse(c.shouldShowInterstitial())
+    }
+
+    // ---- Salvamento na nuvem ----------------------------------------------------------
+
+    @Test
+    fun cloudAhead_restoresLevelAndSettings() {
+        val p = FakeProgress(currentLevel = 3)
+        val c = GameController(FakeLevels(), p)
+        val result = c.applyCloudSave(SaveData(level = 40, colorBlind = true, haptics = false, music = false))
+        assertEquals(40, result.level)
+        assertEquals(40, p.currentLevel)
+        assertEquals(40, c.state.value.levelNumber)
+        assertTrue(c.state.value.colorBlind)
+        assertFalse(p.music)
+    }
+
+    @Test
+    fun cloudBehind_keepsDeviceAndReturnsItForUpload() {
+        val p = FakeProgress(currentLevel = 30)
+        val c = GameController(FakeLevels(), p)
+        val result = c.applyCloudSave(SaveData(level = 12, colorBlind = true, haptics = true, music = true))
+        assertEquals(30, result.level)
+        assertEquals(30, p.currentLevel)
+        assertFalse(p.colorBlind)
+        assertEquals(c.currentSave(), result)
     }
 }

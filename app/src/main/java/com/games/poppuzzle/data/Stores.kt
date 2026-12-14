@@ -13,4 +13,7 @@ interface ProgressStore {
     var colorBlind: Boolean
     var haptics: Boolean
     var music: Boolean
+
+    /** Compra "remover anúncios" confirmada pelo Google Play (cópia local para funcionar offline). */
+    var adsRemoved: Boolean
 }

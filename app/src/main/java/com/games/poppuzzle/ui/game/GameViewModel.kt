@@ -8,6 +8,7 @@ import com.games.poppuzzle.PopTubesApp
 import com.games.poppuzzle.ads.InterstitialPolicy
 import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.analytics.AnalyticsLogger
+import com.games.poppuzzle.cloud.SaveData
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +32,8 @@ class GameViewModel(levels: LevelSource, progress: ProgressStore, analytics: Ana
     fun setColorBlind(enabled: Boolean) = controller.setColorBlind(enabled)
     fun setHaptics(enabled: Boolean) = controller.setHaptics(enabled)
     fun setMusic(enabled: Boolean) = controller.setMusic(enabled)
+    fun currentSave() = controller.currentSave()
+    fun applyCloudSave(cloud: SaveData?) = controller.applyCloudSave(cloud)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

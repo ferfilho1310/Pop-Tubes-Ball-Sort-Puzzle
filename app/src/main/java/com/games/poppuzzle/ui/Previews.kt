@@ -1,5 +1,7 @@
 package com.games.poppuzzle.ui
 
+import com.games.poppuzzle.billing.RemoveAdsState
+import com.games.poppuzzle.cloud.CloudState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +75,25 @@ private fun HomePreview() = PreviewFrame {
         onColorBlindChange = {},
         onHapticsChange = {},
         onMusicChange = {},
+        removeAds = RemoveAdsState.ForSale("R$ 9,90"),
+        cloud = CloudState.SignedOut,
+    )
+}
+
+@Preview(name = "Início · sem anúncios e salvo na nuvem", showBackground = true, backgroundColor = NIGHT, widthDp = 360, heightDp = 720)
+@Composable
+private fun HomeOwnedPreview() = PreviewFrame {
+    HomeScreen(
+        level = 128,
+        colorBlind = false,
+        haptics = true,
+        music = true,
+        onPlay = {},
+        onColorBlindChange = {},
+        onHapticsChange = {},
+        onMusicChange = {},
+        removeAds = RemoveAdsState.Owned,
+        cloud = CloudState.Synced,
     )
 }
 
@@ -189,6 +210,7 @@ private class PreviewProgress : ProgressStore {
     override var colorBlind: Boolean = false
     override var haptics: Boolean = false
     override var music: Boolean = false
+    override var adsRemoved: Boolean = false
 }
 
 /**
