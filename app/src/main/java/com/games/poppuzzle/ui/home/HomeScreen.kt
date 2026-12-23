@@ -1,7 +1,10 @@
 package com.games.poppuzzle.ui.home
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -28,7 +31,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +71,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.games.poppuzzle.R
@@ -83,20 +86,20 @@ private val GlassBorder = Color.White.copy(alpha = 0.14f)
 private val Amber = Color(0xFFFFB74D)
 private val AmberInk = Color(0xFF3A2400)
 private val Gold = Color(0xFFFFD54F)
-private val ShopCard = Color(0xFF2E1D5C)
+private val CardDark = Color(0xFF2E1D5C)
 
 /**
  * Tela inicial.
  *
  * Hierarquia: um único botão principal (Jogar); logo abaixo, dois cartões do mesmo tamanho
- * (Desafio diário e Sem anúncios). Conquistas, nuvem e ajustes ficam em ícones na barra de cima;
+ * (Desafio diário e Remover anúncios). Conquistas, nuvem e ajustes ficam em ícones na barra de cima;
  * os ajustes abrem num painel de baixo.
  *
  * Movimento (respeita "Remover animações" do Android, que zera as durações):
  * - entrada escalonada: cada bloco sobe 28dp e aparece, 70ms depois do anterior, com mola;
  * - logo flutuando devagar (2,4s) e botão Jogar "respirando" com um halo, para puxar o olho;
  * - toque com mola: tudo que é clicável encolhe para 94% e volta com um quique leve;
- * - brilho que atravessa o cartão "Sem anúncios" de tempos em tempos;
+ * - brilho que atravessa o cartão "Remover anúncios" de tempos em tempos;
  * - trocas de estado (cartão de compra aparece, pagamento pendente, nuvem) animadas, sem saltos.
  */
 @Composable
@@ -350,7 +353,15 @@ private fun PlayTriangle() {
 
 // ---------------------------------------------------------------- cartões
 
-/** Desafio diário e Sem anúncios lado a lado; sem produto à venda, o diário ocupa a linha toda. */
+private val CardHeight = 96.dp
+private val CardGap = 12.dp
+private val CardShape = RoundedCornerShape(22.dp)
+
+/**
+ * Desafio diário e Remover anúncios: sempre do mesmo tamanho (metade da linha) e com o mesmo peso visual,
+ * para o Jogar continuar sendo o único destaque. Sem produto à venda, o Desafio fica sozinho e centralizado;
+ * quando o produto aparece, o cartão de compra abre da esquerda e o Desafio desliza para o lado.
+ */
 @Composable
 private fun CardsRow(
     dailyDone: Boolean,
@@ -361,19 +372,41 @@ private fun CardsRow(
     modifier: Modifier = Modifier,
 ) {
     val showShop = removeAds is RemoveAdsState.ForSale || removeAds is RemoveAdsState.Pending
-    AnimatedContent(
-        targetState = showShop,
-        transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(200)) using SizeTransform(clip = false) },
-        label = "cards",
-        modifier = modifier.widthIn(max = 360.dp).fillMaxWidth(),
-    ) { shop ->
+    BoxWithConstraints(modifier.widthIn(max = 360.dp).fillMaxWidth()) {
+        val cardWidth = (maxWidth - CardGap) / 2
         Row(
-            Modifier.fillMaxWidth().height(112.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            DailyCard(dailyDone, dailyStreak, onDaily, Modifier.weight(1f).fillMaxHeight())
-            if (shop) RemoveAdsCard(removeAds, onRemoveAds, Modifier.weight(1f).fillMaxHeight())
+            DailyCard(dailyDone, dailyStreak, onDaily, Modifier.width(cardWidth).height(CardHeight))
+            AnimatedVisibility(
+                visible = showShop,
+                enter = expandHorizontally(
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+                    expandFrom = Alignment.Start,
+                ) + fadeIn(tween(durationMillis = 300, delayMillis = 120)),
+                exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(tween(150)),
+                label = "shopCard",
+            ) {
+                Row {
+                    Spacer(Modifier.width(CardGap))
+                    RemoveAdsCard(removeAds, onRemoveAds, Modifier.width(cardWidth).height(CardHeight))
+                }
+            }
         }
+    }
+}
+
+/** Selo pequeno no canto de cima do cartão (sequência 🔥 ou preço). */
+@Composable
+private fun Badge(text: String, background: Color, content: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .background(background, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = content, maxLines = 1)
     }
 }
 
@@ -389,43 +422,42 @@ private fun DailyCard(done: Boolean, streak: Int, onClick: () -> Unit, modifier:
     )
     val subtitle = when {
         done -> stringResource(R.string.daily_done_short)
-        streak == 1 -> stringResource(R.string.daily_streak_one)
-        streak > 1 -> stringResource(R.string.daily_streak_many, streak)
+        streak > 0 -> stringResource(R.string.daily_keep)
         else -> stringResource(R.string.daily_start)
     }
     Surface(
         onClick = onClick,
         enabled = !done,
-        shape = RoundedCornerShape(24.dp),
-        color = if (done) Glass else Amber,
-        contentColor = if (done) Muted else AmberInk,
-        border = if (done) BorderStroke(1.dp, GlassBorder) else null,
+        shape = CardShape,
+        color = if (done) Glass else CardDark,
+        contentColor = if (done) Muted else Color.White,
+        border = if (done) BorderStroke(1.dp, GlassBorder) else BorderStroke(1.5.dp, Brush.linearGradient(listOf(Amber, Color(0xFFFF8A65)))),
         interactionSource = source,
         modifier = modifier.graphicsLayer {
             scaleX = press
             scaleY = press
         },
     ) {
-        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("📅", fontSize = 22.sp)
+                Text("📅", fontSize = 20.sp)
                 Spacer(Modifier.weight(1f))
                 if (streak > 0 && !done) {
-                    Text(
-                        "🔥",
-                        fontSize = 20.sp,
+                    Badge(
+                        text = "🔥 $streak",
+                        background = Amber,
+                        content = AmberInk,
                         modifier = Modifier.graphicsLayer {
-                            val s = 1f + flicker * 0.14f
+                            val s = 1f + flicker * 0.06f
                             scaleX = s
                             scaleY = s
-                            rotationZ = (flicker - 0.5f) * 8f
                         },
                     )
                 }
             }
             Column {
-                Text(stringResource(R.string.daily_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(subtitle, fontSize = 13.sp)
+                Text(stringResource(R.string.daily_title), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, fontSize = 12.sp, color = if (done) Muted else Amber, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -445,8 +477,8 @@ private fun RemoveAdsCard(state: RemoveAdsState, onBuy: () -> Unit, modifier: Mo
     Surface(
         onClick = onBuy,
         enabled = state is RemoveAdsState.ForSale,
-        shape = RoundedCornerShape(24.dp),
-        color = ShopCard,
+        shape = CardShape,
+        color = CardDark,
         contentColor = Color.White,
         border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Gold, Pop))),
         interactionSource = source,
@@ -469,28 +501,29 @@ private fun RemoveAdsCard(state: RemoveAdsState, onBuy: () -> Unit, modifier: Mo
                         ),
                     )
                 }
-                .padding(14.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("✨", fontSize = 22.sp)
-            Column {
-                Text(stringResource(R.string.remove_ads_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("🚫", fontSize = 18.sp)
+                Spacer(Modifier.weight(1f))
                 AnimatedContent(
                     targetState = state,
                     transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
                     label = "shopState",
                 ) { s ->
-                    Text(
-                        text = when (s) {
-                            is RemoveAdsState.ForSale -> s.price
-                            RemoveAdsState.Pending -> stringResource(R.string.remove_ads_pending)
-                            else -> ""
-                        },
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Gold,
-                    )
+                    if (s is RemoveAdsState.ForSale) Badge(s.price, Gold, AmberInk) else Badge("⏳", Glass, Color.White)
                 }
+            }
+            Column {
+                Text(stringResource(R.string.remove_ads_title), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (state == RemoveAdsState.Pending) stringResource(R.string.remove_ads_pending_short) else stringResource(R.string.remove_ads_hint),
+                    fontSize = 12.sp,
+                    color = Gold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

@@ -51,9 +51,12 @@
     <!-- Tela inicial (redesenho) -->
     <string name="settings_title">Settings</string>
     <string name="play_label">Play</string>
-    <string name="remove_ads_title">No ads</string>
+    <string name="remove_ads_title">Remove ads</string>
     <string name="daily_done_short">✓ Done today</string>
     <string name="daily_streak_one">1-day streak</string>
     <string name="daily_streak_many">%1$d-day streak</string>
-    <string name="daily_start">Start your streak</string>
+    <string name="daily_start">Start today</string>
+    <string name="remove_ads_hint">Play without breaks</string>
+    <string name="remove_ads_pending_short">Pending…</string>
+    <string name="daily_keep">Keep it going!</string>
 </resources>
