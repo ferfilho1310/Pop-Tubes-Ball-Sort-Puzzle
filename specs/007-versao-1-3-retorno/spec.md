@@ -43,4 +43,4 @@ Play Games.
       mesclagem da nuvem, horários dos lembretes) e os testes antigos passam: 44.
 - [ ] Desafio diário jogável e com sequência no aparelho; botão some ("Feito hoje") depois de vencer.
 - [ ] Notificação de teste: no Android Studio, App Inspection → Background Task Inspector → rodar o ReminderWorker.
-- [ ] Conquistas aparecem no Play Games depois de configurar os IDs.
+- [ ] Conquistas aparecem no Play Games (IDs configurados; criadas na Play Console via import em store/achievements).

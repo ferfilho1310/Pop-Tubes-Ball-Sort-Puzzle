@@ -5,14 +5,14 @@
   Dica: a Play Console exporta um games-ids.xml; copie só os valores para as chaves abaixo.
 -->
 <resources>
-    <string name="achievement_level_10" translatable="false"></string>
-    <string name="achievement_level_50" translatable="false"></string>
-    <string name="achievement_level_100" translatable="false"></string>
-    <string name="achievement_level_500" translatable="false"></string>
-    <string name="achievement_level_1000" translatable="false"></string>
-    <string name="achievement_challenge_10" translatable="false"></string>
-    <string name="achievement_three_stars_50" translatable="false"></string>
-    <string name="achievement_daily_first" translatable="false"></string>
-    <string name="achievement_daily_streak_7" translatable="false"></string>
-    <string name="achievement_daily_streak_30" translatable="false"></string>
+    <string name="achievement_level_10" translatable="false">CgkIxeLuwcUREAIQBQ</string>
+    <string name="achievement_level_50" translatable="false">CgkIxeLuwcUREAIQCA</string>
+    <string name="achievement_level_100" translatable="false">CgkIxeLuwcUREAIQBg</string>
+    <string name="achievement_level_500" translatable="false">CgkIxeLuwcUREAIQBA</string>
+    <string name="achievement_level_1000" translatable="false">CgkIxeLuwcUREAIQCg</string>
+    <string name="achievement_challenge_10" translatable="false">CgkIxeLuwcUREAIQCw</string>
+    <string name="achievement_three_stars_50" translatable="false">CgkIxeLuwcUREAIQBw</string>
+    <string name="achievement_daily_first" translatable="false">CgkIxeLuwcUREAIQCQ</string>
+    <string name="achievement_daily_streak_7" translatable="false">CgkIxeLuwcUREAIQAw</string>
+    <string name="achievement_daily_streak_30" translatable="false">CgkIxeLuwcUREAIQAg</string>
 </resources>
