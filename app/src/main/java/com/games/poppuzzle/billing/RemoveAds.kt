@@ -106,15 +106,13 @@ class PlayRemoveAdsBilling(
         val product = details ?: return queryProduct()
         val offer = product.oneTimePurchaseOfferDetailsList?.firstOrNull() ?: return
         analytics.log("remove_ads_click", mapOf("price" to offer.formattedPrice))
+        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(product)
+        // O token da oferta pode vir nulo em produto único sem ofertas extras; nesse caso não é obrigatório.
+        val offerToken: String? = offer.offerToken
+        if (!offerToken.isNullOrEmpty()) productParams.setOfferToken(offerToken)
         val params = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(
-                listOf(
-                    BillingFlowParams.ProductDetailsParams.newBuilder()
-                        .setProductDetails(product)
-                        .setOfferToken(offer.offerToken)
-                        .build()
-                )
-            )
+            .setProductDetailsParamsList(listOf(productParams.build()))
             .build()
         val result = client.launchBillingFlow(activity, params)
         if (result.responseCode != BillingResponseCode.OK) {
