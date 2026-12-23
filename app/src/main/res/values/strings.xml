@@ -55,8 +55,8 @@
     <string name="daily_done_short">✓ Done today</string>
     <string name="daily_streak_one">1-day streak</string>
     <string name="daily_streak_many">%1$d-day streak</string>
-    <string name="daily_start">Start today</string>
+    <string name="daily_start">A special level every day</string>
     <string name="remove_ads_hint">Play without breaks</string>
     <string name="remove_ads_pending_short">Pending…</string>
-    <string name="daily_keep">Keep it going!</string>
+    <string name="daily_keep">Don\'t lose your streak</string>
 </resources>

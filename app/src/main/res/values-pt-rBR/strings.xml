@@ -53,8 +53,8 @@
     <string name="daily_done_short">✓ Feito hoje</string>
     <string name="daily_streak_one">1 dia seguido</string>
     <string name="daily_streak_many">%1$d dias seguidos</string>
-    <string name="daily_start">Comece hoje</string>
+    <string name="daily_start">Uma fase especial por dia</string>
     <string name="remove_ads_hint">Jogue sem pausas</string>
     <string name="remove_ads_pending_short">Pendente…</string>
-    <string name="daily_keep">Não perca!</string>
+    <string name="daily_keep">Não perca sua sequência</string>
 </resources>

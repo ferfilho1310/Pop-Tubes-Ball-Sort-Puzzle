@@ -1,9 +1,8 @@
 package com.games.poppuzzle.ui.home
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -91,16 +90,16 @@ private val CardDark = Color(0xFF2E1D5C)
 /**
  * Tela inicial.
  *
- * Hierarquia: um único botão principal (Jogar); logo abaixo, dois cartões do mesmo tamanho
- * (Desafio diário e Remover anúncios). Conquistas, nuvem e ajustes ficam em ícones na barra de cima;
+ * Hierarquia: três botões do mesmo tamanho empilhados (Jogar, Desafio diário, Remover anúncios);
+ * só o Jogar é cheio, rosa e "respira", os outros são escuros com borda colorida. Conquistas, nuvem e ajustes ficam em ícones na barra de cima;
  * os ajustes abrem num painel de baixo.
  *
  * Movimento (respeita "Remover animações" do Android, que zera as durações):
  * - entrada escalonada: cada bloco sobe 28dp e aparece, 70ms depois do anterior, com mola;
  * - logo flutuando devagar (2,4s) e botão Jogar "respirando" com um halo, para puxar o olho;
  * - toque com mola: tudo que é clicável encolhe para 94% e volta com um quique leve;
- * - brilho que atravessa o cartão "Remover anúncios" de tempos em tempos;
- * - trocas de estado (cartão de compra aparece, pagamento pendente, nuvem) animadas, sem saltos.
+ * - brilho que atravessa o botão "Remover anúncios" de tempos em tempos;
+ * - trocas de estado (botão de compra aparece, pagamento pendente, nuvem) animadas, sem saltos.
  */
 @Composable
 fun HomeScreen(
@@ -172,21 +171,16 @@ fun HomeScreen(
         }
 
         Spacer(Modifier.height(32.dp))
-        PlayButton(level = level, breath = breath, onPlay = onPlay, modifier = Modifier.enter(3))
-
-        Spacer(Modifier.height(14.dp))
-        CardsRow(
-            dailyDone = dailyDone,
-            dailyStreak = dailyStreak,
-            onDaily = onDaily,
-            removeAds = removeAds,
-            onRemoveAds = onRemoveAds,
-            modifier = Modifier.enter(4),
-        )
+        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
+            PlayButton(level = level, breath = breath, onPlay = onPlay, modifier = Modifier.enter(3))
+            Spacer(Modifier.height(ButtonGap))
+            DailyButton(dailyDone, dailyStreak, onDaily, Modifier.enter(4))
+            RemoveAdsSlot(removeAds, onRemoveAds, Modifier.enter(5))
+        }
 
         Spacer(Modifier.weight(1f))
 
-        BottomHint(cloud = cloud, removeAds = removeAds, onCloudSignIn = onCloudSignIn, modifier = Modifier.enter(5))
+        BottomHint(cloud = cloud, removeAds = removeAds, onCloudSignIn = onCloudSignIn, modifier = Modifier.enter(6))
     }
 
     if (showSettings) {
@@ -290,8 +284,8 @@ private fun CloudIcon(state: CloudState, onSignIn: () -> Unit) {
 private fun PlayButton(level: Int, breath: Float, onPlay: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val press = rememberPressScale(source)
-    val shape = RoundedCornerShape(38.dp)
-    Box(modifier.widthIn(max = 360.dp).fillMaxWidth().height(76.dp), contentAlignment = Alignment.Center) {
+    val shape = PillShape
+    Box(modifier.fillMaxWidth().height(ButtonHeight), contentAlignment = Alignment.Center) {
         // Halo que "respira" atrás do botão.
         Box(
             Modifier
@@ -353,65 +347,53 @@ private fun PlayTriangle() {
 
 // ---------------------------------------------------------------- cartões
 
-private val CardHeight = 96.dp
-private val CardGap = 12.dp
-private val CardShape = RoundedCornerShape(22.dp)
+/** Os três botões têm exatamente o mesmo tamanho; só a cor diz qual é o principal. */
+private val ButtonHeight = 72.dp
+private val ButtonGap = 12.dp
+private val PillShape = RoundedCornerShape(36.dp)
 
-/**
- * Desafio diário e Remover anúncios: sempre do mesmo tamanho (metade da linha) e com o mesmo peso visual,
- * para o Jogar continuar sendo o único destaque. Sem produto à venda, o Desafio fica sozinho e centralizado;
- * quando o produto aparece, o cartão de compra abre da esquerda e o Desafio desliza para o lado.
- */
-@Composable
-private fun CardsRow(
-    dailyDone: Boolean,
-    dailyStreak: Int,
-    onDaily: () -> Unit,
-    removeAds: RemoveAdsState,
-    onRemoveAds: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val showShop = removeAds is RemoveAdsState.ForSale || removeAds is RemoveAdsState.Pending
-    BoxWithConstraints(modifier.widthIn(max = 360.dp).fillMaxWidth()) {
-        val cardWidth = (maxWidth - CardGap) / 2
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DailyCard(dailyDone, dailyStreak, onDaily, Modifier.width(cardWidth).height(CardHeight))
-            AnimatedVisibility(
-                visible = showShop,
-                enter = expandHorizontally(
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-                    expandFrom = Alignment.Start,
-                ) + fadeIn(tween(durationMillis = 300, delayMillis = 120)),
-                exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(tween(150)),
-                label = "shopCard",
-            ) {
-                Row {
-                    Spacer(Modifier.width(CardGap))
-                    RemoveAdsCard(removeAds, onRemoveAds, Modifier.width(cardWidth).height(CardHeight))
-                }
-            }
-        }
-    }
-}
-
-/** Selo pequeno no canto de cima do cartão (sequência 🔥 ou preço). */
+/** Selo pequeno à direita do botão (sequência 🔥 ou preço). */
 @Composable
 private fun Badge(text: String, background: Color, content: Color, modifier: Modifier = Modifier) {
     Box(
         modifier
             .background(background, RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = content, maxLines = 1)
+        Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = content, maxLines = 1)
+    }
+}
+
+/** Miolo dos botões secundários: ícone num círculo, título + frase curta e um selo opcional à direita. */
+@Composable
+private fun PillContent(
+    icon: String,
+    title: String,
+    subtitle: String,
+    subtitleColor: Color,
+    modifier: Modifier = Modifier,
+    badge: @Composable () -> Unit = {},
+) {
+    Row(
+        modifier.fillMaxSize().padding(start = 14.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(44.dp).background(Color.White.copy(alpha = 0.08f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text(icon, fontSize = 20.sp) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, fontSize = 12.5.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        badge()
     }
 }
 
 @Composable
-private fun DailyCard(done: Boolean, streak: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DailyButton(done: Boolean, streak: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val press = rememberPressScale(source)
     val flicker by rememberInfiniteTransition(label = "flame").animateFloat(
@@ -421,53 +403,77 @@ private fun DailyCard(done: Boolean, streak: Int, onClick: () -> Unit, modifier:
         label = "flameFlicker",
     )
     val subtitle = when {
-        done -> stringResource(R.string.daily_done_short)
+        done -> stringResource(R.string.daily_done)
         streak > 0 -> stringResource(R.string.daily_keep)
         else -> stringResource(R.string.daily_start)
     }
     Surface(
         onClick = onClick,
         enabled = !done,
-        shape = CardShape,
+        shape = PillShape,
         color = if (done) Glass else CardDark,
         contentColor = if (done) Muted else Color.White,
         border = if (done) BorderStroke(1.dp, GlassBorder) else BorderStroke(1.5.dp, Brush.linearGradient(listOf(Amber, Color(0xFFFF8A65)))),
         interactionSource = source,
-        modifier = modifier.graphicsLayer {
-            scaleX = press
-            scaleY = press
-        },
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ButtonHeight)
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            },
     ) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("📅", fontSize = 20.sp)
-                Spacer(Modifier.weight(1f))
-                if (streak > 0 && !done) {
-                    Badge(
-                        text = "🔥 $streak",
-                        background = Amber,
-                        content = AmberInk,
-                        modifier = Modifier.graphicsLayer {
-                            val s = 1f + flicker * 0.06f
-                            scaleX = s
-                            scaleY = s
-                        },
-                    )
-                }
-            }
-            Column {
-                Text(stringResource(R.string.daily_title), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, fontSize = 12.sp, color = if (done) Muted else Amber, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        PillContent(
+            icon = "📅",
+            title = stringResource(R.string.daily_title),
+            subtitle = subtitle,
+            subtitleColor = if (done) Muted else Amber,
+        ) {
+            if (streak > 0 && !done) {
+                Badge(
+                    text = "🔥 $streak",
+                    background = Amber,
+                    content = AmberInk,
+                    modifier = Modifier.graphicsLayer {
+                        val s = 1f + flicker * 0.06f
+                        scaleX = s
+                        scaleY = s
+                    },
+                )
             }
         }
     }
 }
 
+/**
+ * Lugar do botão de compra: some quando não há produto à venda (não cadastrado ou já comprado).
+ * Quando o preço chega da Play, o botão desce abrindo espaço (mola) e aparece por cima.
+ */
 @Composable
-private fun RemoveAdsCard(state: RemoveAdsState, onBuy: () -> Unit, modifier: Modifier = Modifier) {
+private fun RemoveAdsSlot(state: RemoveAdsState, onBuy: () -> Unit, modifier: Modifier = Modifier) {
+    val showShop = state is RemoveAdsState.ForSale || state is RemoveAdsState.Pending
+    AnimatedVisibility(
+        visible = showShop,
+        modifier = modifier,
+        enter = expandVertically(
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+            expandFrom = Alignment.Top,
+        ) + fadeIn(tween(durationMillis = 300, delayMillis = 120)),
+        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(tween(150)),
+        label = "shopButton",
+    ) {
+        Column {
+            Spacer(Modifier.height(ButtonGap))
+            RemoveAdsButton(state, onBuy)
+        }
+    }
+}
+
+@Composable
+private fun RemoveAdsButton(state: RemoveAdsState, onBuy: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val press = rememberPressScale(source)
-    // Brilho atravessa o cartão em ~1/4 do ciclo; no resto do tempo fica fora da área (pausa natural).
+    // Brilho atravessa o botão em ~1/4 do ciclo; no resto do tempo fica fora da área (pausa natural).
     val sweep by rememberInfiniteTransition(label = "shine").animateFloat(
         initialValue = -1f,
         targetValue = 3f,
@@ -477,53 +483,46 @@ private fun RemoveAdsCard(state: RemoveAdsState, onBuy: () -> Unit, modifier: Mo
     Surface(
         onClick = onBuy,
         enabled = state is RemoveAdsState.ForSale,
-        shape = CardShape,
+        shape = PillShape,
         color = CardDark,
         contentColor = Color.White,
         border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Gold, Pop))),
         interactionSource = source,
-        modifier = modifier.graphicsLayer {
-            scaleX = press
-            scaleY = press
-        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ButtonHeight)
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            },
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .drawWithContent {
-                    drawContent()
-                    val x = sweep * size.width
-                    drawRect(
-                        Brush.linearGradient(
-                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent),
-                            start = Offset(x - size.width * 0.35f, 0f),
-                            end = Offset(x + size.width * 0.35f, size.height),
-                        ),
-                    )
-                }
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("🚫", fontSize = 18.sp)
-                Spacer(Modifier.weight(1f))
-                AnimatedContent(
-                    targetState = state,
-                    transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
-                    label = "shopState",
-                ) { s ->
-                    if (s is RemoveAdsState.ForSale) Badge(s.price, Gold, AmberInk) else Badge("⏳", Glass, Color.White)
-                }
-            }
-            Column {
-                Text(stringResource(R.string.remove_ads_title), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    if (state == RemoveAdsState.Pending) stringResource(R.string.remove_ads_pending_short) else stringResource(R.string.remove_ads_hint),
-                    fontSize = 12.sp,
-                    color = Gold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        PillContent(
+            icon = "🚫",
+            title = stringResource(R.string.remove_ads_title),
+            subtitle = if (state == RemoveAdsState.Pending) {
+                stringResource(R.string.remove_ads_pending)
+            } else {
+                stringResource(R.string.remove_ads_hint)
+            },
+            subtitleColor = Gold,
+            modifier = Modifier.drawWithContent {
+                drawContent()
+                val x = sweep * size.width
+                drawRect(
+                    Brush.linearGradient(
+                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.14f), Color.Transparent),
+                        start = Offset(x - size.width * 0.25f, 0f),
+                        end = Offset(x + size.width * 0.25f, size.height),
+                    ),
                 )
+            },
+        ) {
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
+                label = "shopState",
+            ) { s ->
+                if (s is RemoveAdsState.ForSale) Badge(s.price, Gold, AmberInk) else Badge("⏳", Glass, Color.White)
             }
         }
     }
