@@ -28,7 +28,7 @@ val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
 // Play Games (salvamento na nuvem): ID do projeto em Play Console > Play Games Services >
 // Configuração e gerenciamento > Configuração (número de ~12 dígitos). Vazio = recurso desligado.
 // ---------------------------------------------------------------------------
-val playGamesProjectId = ""
+val playGamesProjectId = "602775728453"
 
 fun quoted(value: String) = "\"$value\""
 
