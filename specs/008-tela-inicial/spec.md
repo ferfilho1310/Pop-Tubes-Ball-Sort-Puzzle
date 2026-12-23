@@ -5,14 +5,16 @@ Botões empilhados com o mesmo peso (Jogar, Desafio diário, Remover anúncios, 
 nada guiava o olho e o "Remover anúncios" aparecia solto entre os outros.
 
 ## Layout
-- Barra de cima: 🏆 Conquistas (lugar reservado mesmo sem Play Games), ☁️ nuvem com ponto de status
-  (verde salvo, âmbar entrar, azul piscando sincronizando, vermelho erro) e ⚙️ Configurações.
+- Barra de cima: 🏆 Conquistas (lugar reservado mesmo sem Play Games), nuvem e ⚙️ Configurações.
+  Nuvem desconectada: botãozinho "☁️ Salvar progresso" com ponto âmbar pulsando (erro: "Tentar de novo",
+  ponto vermelho); toque = entrar no Play Games. Conectada: encolhe (SizeTransform com mola) para o ícone
+  redondo com ponto verde (azul piscando enquanto sincroniza).
 - Centro: logo + título; **um** botão principal "Jogar · Fase N".
 - Abaixo do título: **três botões do mesmo tamanho** (largura total até 360dp, 72dp de altura, pílula):
   **Jogar** (rosa, cheio, respira), **Desafio diário** (escuro, borda âmbar, selo 🔥 N) e **Remover anúncios**
   (escuro, borda dourada/rosa, selo com o preço). A hierarquia vem só da cor; o tamanho é igual.
   Sem produto à venda (não cadastrado ou já comprado) o botão de compra simplesmente não aparece.
-- Rodapé: convite para entrar no Play Games, ou "✓ Sem anúncios entre fases" depois da compra.
+- Rodapé: só "✓ Sem anúncios entre fases" depois da compra (o convite do Play Games saiu daqui).
 - Ajustes (música, vibração, daltônico, opções de privacidade) num painel de baixo (ModalBottomSheet).
 
 ## Movimento

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -69,7 +70,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -180,7 +180,7 @@ fun HomeScreen(
 
         Spacer(Modifier.weight(1f))
 
-        BottomHint(cloud = cloud, removeAds = removeAds, onCloudSignIn = onCloudSignIn, modifier = Modifier.enter(6))
+        BottomHint(removeAds = removeAds, modifier = Modifier.enter(6))
     }
 
     if (showSettings) {
@@ -248,32 +248,88 @@ private fun RoundIcon(emoji: String, description: String, onClick: () -> Unit, m
     }
 }
 
-/** Nuvem do Play Games: ponto verde = salvo; âmbar = toque para entrar; piscando = sincronizando. */
+/**
+ * Nuvem do Play Games na barra de cima. Desconectado (ou com erro): vira um botãozinho
+ * "☁️ Salvar progresso" com ponto âmbar pulsando devagar; toque = entrar no Play Games.
+ * Conectado: encolhe para o ícone redondo com ponto verde (azul piscando enquanto sincroniza).
+ */
 @Composable
 private fun CloudIcon(state: CloudState, onSignIn: () -> Unit) {
     if (state == CloudState.Disabled) return
+    val canSignIn = state == CloudState.SignedOut || state == CloudState.Error
+    AnimatedContent(
+        targetState = canSignIn,
+        transitionSpec = {
+            fadeIn(tween(250, delayMillis = 100)) togetherWith fadeOut(tween(120)) using
+                SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow) }
+        },
+        label = "cloud",
+    ) { signIn ->
+        if (signIn) SaveProgressChip(isError = state == CloudState.Error, onClick = onSignIn) else CloudStatusIcon(state)
+    }
+}
+
+@Composable
+private fun SaveProgressChip(isError: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val press = rememberPressScale(source)
+    val glow by rememberInfiniteTransition(label = "saveChip").animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "saveDot",
+    )
+    val label = stringResource(if (isError) R.string.cloud_retry_short else R.string.cloud_save_short)
+    val description = stringResource(if (isError) R.string.cloud_error else R.string.cloud_sign_in)
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Glass,
+        contentColor = Color.White,
+        border = BorderStroke(1.dp, GlassBorder),
+        interactionSource = source,
+        modifier = Modifier
+            .height(44.dp)
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            }
+            .semantics { contentDescription = description },
+    ) {
+        Row(Modifier.padding(start = 12.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("☁️", fontSize = 17.sp)
+            Spacer(Modifier.width(8.dp))
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .graphicsLayer { alpha = glow }
+                    .background(if (isError) Color(0xFFEF5350) else Amber, CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CloudStatusIcon(state: CloudState) {
     val pulse by rememberInfiniteTransition(label = "cloud").animateFloat(
         initialValue = 0.35f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
         label = "cloudPulse",
     )
-    val (dot, description) = when (state) {
-        CloudState.Synced -> Color(0xFF66BB6A) to stringResource(R.string.cloud_synced)
-        CloudState.Syncing -> Color(0xFF4FC3F7) to stringResource(R.string.cloud_syncing)
-        CloudState.Error -> Color(0xFFEF5350) to stringResource(R.string.cloud_error)
-        else -> Amber to stringResource(R.string.cloud_sign_in)
-    }
-    val canSignIn = state == CloudState.SignedOut || state == CloudState.Error
+    val syncing = state == CloudState.Syncing
+    val description = stringResource(if (syncing) R.string.cloud_syncing else R.string.cloud_synced)
     Box {
-        RoundIcon("☁️", description, onClick = { if (canSignIn) onSignIn() })
+        RoundIcon("☁️", description, onClick = {})
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 2.dp, end = 2.dp)
                 .size(11.dp)
-                .graphicsLayer { alpha = if (state == CloudState.Syncing) pulse else 1f }
-                .background(dot, CircleShape),
+                .graphicsLayer { alpha = if (syncing) pulse else 1f }
+                .background(if (syncing) Color(0xFF4FC3F7) else Color(0xFF66BB6A), CircleShape),
         )
     }
 }
@@ -530,20 +586,12 @@ private fun RemoveAdsButton(state: RemoveAdsState, onBuy: () -> Unit) {
 
 // ---------------------------------------------------------------- rodapé e ajustes
 
+/** Rodapé discreto: só o selo de compra feita (o convite do Play Games foi para a barra de cima). */
 @Composable
-private fun BottomHint(
-    cloud: CloudState,
-    removeAds: RemoveAdsState,
-    onCloudSignIn: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.height(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        when {
-            cloud == CloudState.SignedOut -> TextButton(onClick = onCloudSignIn) {
-                Text(stringResource(R.string.cloud_sign_in), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-            }
-            removeAds == RemoveAdsState.Owned ->
-                Text(stringResource(R.string.remove_ads_owned), color = Muted, fontSize = 13.sp)
+private fun BottomHint(removeAds: RemoveAdsState, modifier: Modifier = Modifier) {
+    Box(modifier.height(40.dp), contentAlignment = Alignment.Center) {
+        if (removeAds == RemoveAdsState.Owned) {
+            Text(stringResource(R.string.remove_ads_owned), color = Muted, fontSize = 13.sp)
         }
     }
 }

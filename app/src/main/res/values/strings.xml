@@ -59,4 +59,6 @@
     <string name="remove_ads_hint">Play without breaks</string>
     <string name="remove_ads_pending_short">Pending…</string>
     <string name="daily_keep">Don\'t lose your streak</string>
+    <string name="cloud_save_short">Save progress</string>
+    <string name="cloud_retry_short">Try again</string>
 </resources>

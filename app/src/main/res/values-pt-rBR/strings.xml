@@ -57,4 +57,6 @@
     <string name="remove_ads_hint">Jogue sem pausas</string>
     <string name="remove_ads_pending_short">Pendente…</string>
     <string name="daily_keep">Não perca sua sequência</string>
+    <string name="cloud_save_short">Salvar progresso</string>
+    <string name="cloud_retry_short">Tentar de novo</string>
 </resources>
