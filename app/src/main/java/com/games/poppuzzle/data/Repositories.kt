@@ -16,12 +16,7 @@ class AssetLevelSource(context: Context) : LevelSource {
 
     override fun level(number: Int): Level = book.get(number)
 
-    override var adsRemoved: Boolean
-        get() = prefs.getBoolean(KEY_ADS_REMOVED, false)
-        set(value) = prefs.edit().putBoolean(KEY_ADS_REMOVED, value).apply()
-
     private companion object {
-        const val KEY_ADS_REMOVED = "ads_removed"
         const val LEVELS_FILE = "levels.txt"
     }
 }
@@ -45,7 +40,12 @@ class SharedPrefsProgressStore(context: Context) : ProgressStore {
         get() = prefs.getBoolean(KEY_MUSIC, true)
         set(value) = prefs.edit().putBoolean(KEY_MUSIC, value).apply()
 
+    override var adsRemoved: Boolean
+        get() = prefs.getBoolean(KEY_ADS_REMOVED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ADS_REMOVED, value).apply()
+
     private companion object {
+        const val KEY_ADS_REMOVED = "ads_removed"
         const val KEY_MUSIC = "music"
         const val KEY_LEVEL = "current_level"
         const val KEY_COLOR_BLIND = "color_blind"
