@@ -47,4 +47,13 @@
     <string name="reminder_daily_text">One special puzzle a day. Can you solve today\'s?</string>
     <string name="reminder_level_title">Level %1$d is waiting for you</string>
     <string name="reminder_level_text">Sort the colors and relax for a few minutes.</string>
+
+    <!-- Tela inicial (redesenho) -->
+    <string name="settings_title">Settings</string>
+    <string name="play_label">Play</string>
+    <string name="remove_ads_title">No ads</string>
+    <string name="daily_done_short">✓ Done today</string>
+    <string name="daily_streak_one">1-day streak</string>
+    <string name="daily_streak_many">%1$d-day streak</string>
+    <string name="daily_start">Start your streak</string>
 </resources>

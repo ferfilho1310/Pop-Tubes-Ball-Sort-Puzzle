@@ -45,4 +45,13 @@
     <string name="reminder_daily_text">Um quebra-cabeça especial por dia. Consegue resolver o de hoje?</string>
     <string name="reminder_level_title">A fase %1$d está esperando por você</string>
     <string name="reminder_level_text">Organize as cores e relaxe por alguns minutos.</string>
+
+    <!-- Tela inicial (redesenho) -->
+    <string name="settings_title">Configurações</string>
+    <string name="play_label">Jogar</string>
+    <string name="remove_ads_title">Sem anúncios</string>
+    <string name="daily_done_short">✓ Feito hoje</string>
+    <string name="daily_streak_one">1 dia seguido</string>
+    <string name="daily_streak_many">%1$d dias seguidos</string>
+    <string name="daily_start">Comece sua sequência</string>
 </resources>

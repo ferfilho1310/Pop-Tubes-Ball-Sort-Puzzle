@@ -80,6 +80,24 @@ private fun HomePreview() = PreviewFrame {
     )
 }
 
+@Preview(name = "Início · produto ainda não cadastrado", showBackground = true, backgroundColor = NIGHT, widthDp = 360, heightDp = 720)
+@Composable
+private fun HomeNoProductPreview() = PreviewFrame {
+    HomeScreen(
+        level = 37,
+        colorBlind = false,
+        haptics = true,
+        music = true,
+        onPlay = {},
+        onColorBlindChange = {},
+        onHapticsChange = {},
+        onMusicChange = {},
+        cloud = CloudState.Synced,
+        dailyStreak = 3,
+        onAchievements = {},
+    )
+}
+
 @Preview(name = "Início · sem anúncios e salvo na nuvem", showBackground = true, backgroundColor = NIGHT, widthDp = 360, heightDp = 720)
 @Composable
 private fun HomeOwnedPreview() = PreviewFrame {
