@@ -30,4 +30,19 @@
     <string name="cloud_syncing">Sincronizando com o Play Games…</string>
     <string name="cloud_synced">☁ Progresso salvo no Play Games</string>
     <string name="cloud_error">Não deu para falar com o Play Games. Toque para tentar de novo.</string>
+
+    <string name="daily_button">📅 Desafio diário</string>
+    <string name="daily_streak">🔥 Sequência de %1$d dias</string>
+    <string name="daily_done">✓ Feito hoje · volte amanhã</string>
+    <string name="daily_title">Desafio diário</string>
+    <string name="daily_win_streak">🔥 Sequência de %1$d dias!</string>
+    <string name="daily_back_home">Voltar ao início</string>
+    <string name="achievements_button">🏆 Conquistas</string>
+    <string name="reminder_channel">Lembretes</string>
+    <string name="reminder_streak_title">🔥 Não perca sua sequência de %1$d dias!</string>
+    <string name="reminder_streak_text">O desafio diário de hoje está esperando por você.</string>
+    <string name="reminder_daily_title">📅 Novo desafio diário disponível</string>
+    <string name="reminder_daily_text">Um quebra-cabeça especial por dia. Consegue resolver o de hoje?</string>
+    <string name="reminder_level_title">A fase %1$d está esperando por você</string>
+    <string name="reminder_level_text">Organize as cores e relaxe por alguns minutos.</string>
 </resources>

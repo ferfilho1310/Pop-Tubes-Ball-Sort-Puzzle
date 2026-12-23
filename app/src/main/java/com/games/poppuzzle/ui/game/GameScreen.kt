@@ -60,7 +60,8 @@ fun GameScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("←", fontSize = 26.sp) }
                 Text(
-                    text = stringResource(R.string.level_title, state.levelNumber),
+                    text = if (state.isDaily) stringResource(R.string.daily_title)
+                    else stringResource(R.string.level_title, state.levelNumber),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -125,7 +126,12 @@ fun GameScreen(
         }
 
         if (state.isWon) {
-            WinOverlay(stars = state.stars, moves = state.moves, onNext = onNextLevel)
+            WinOverlay(
+                stars = state.stars,
+                moves = state.moves,
+                onNext = onNextLevel,
+                dailyStreak = state.dailyStreak.takeIf { state.isDaily },
+            )
         }
 
         if (state.isStuck) {
@@ -154,7 +160,7 @@ fun GameScreen(
 }
 
 @Composable
-private fun WinOverlay(stars: Int, moves: Int, onNext: () -> Unit) {
+private fun WinOverlay(stars: Int, moves: Int, onNext: () -> Unit, dailyStreak: Int? = null) {
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
         contentAlignment = Alignment.Center,
@@ -185,13 +191,25 @@ private fun WinOverlay(stars: Int, moves: Int, onNext: () -> Unit) {
                     stringResource(R.string.win_moves, moves),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (dailyStreak != null && dailyStreak > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.daily_win_streak, dailyStreak),
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFB74D),
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = onNext,
                     colors = ButtonDefaults.buttonColors(containerColor = Pop),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    Text(stringResource(R.string.next_level), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(if (dailyStreak != null) R.string.daily_back_home else R.string.next_level),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }

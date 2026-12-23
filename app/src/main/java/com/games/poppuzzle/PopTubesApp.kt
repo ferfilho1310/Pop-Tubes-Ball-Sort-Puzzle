@@ -18,6 +18,8 @@ import com.games.poppuzzle.cloud.PlayGamesCloud
 import com.games.poppuzzle.data.AssetLevelSource
 import com.games.poppuzzle.data.LevelSource
 import com.games.poppuzzle.data.ProgressStore
+import com.games.poppuzzle.data.PlayerStats
+import com.games.poppuzzle.data.SharedPrefsPlayerStats
 import com.games.poppuzzle.data.SharedPrefsProgressStore
 import com.games.poppuzzle.observability.FirebaseObservability
 
@@ -25,6 +27,7 @@ import com.games.poppuzzle.observability.FirebaseObservability
 class AppContainer(app: Application, analyticsLogger: AnalyticsLogger) {
     val levels: LevelSource = AssetLevelSource(app)
     val progress: ProgressStore = SharedPrefsProgressStore(app)
+    val stats: PlayerStats = SharedPrefsPlayerStats(app)
     val music: MusicPlayer = MusicPlayer(app)
     val adsConsent = AdsConsent(app)
 

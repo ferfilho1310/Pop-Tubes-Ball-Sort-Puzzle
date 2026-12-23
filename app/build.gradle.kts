@@ -42,8 +42,8 @@ android {
         applicationId = "com.games.poppuzzle"
         minSdk = 24
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
         // Play Games: o SDK lê o ID por um recurso de texto (número puro no manifest vira inteiro).
         resValue("string", "game_services_project_id", playGamesProjectId)
         buildConfigField("boolean", "PLAY_GAMES_ENABLED", playGamesProjectId.isNotBlank().toString())
@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.user.messaging.platform)
     implementation(libs.billing)
     implementation(libs.play.services.games.v2)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(platform(libs.androidx.compose.bom))

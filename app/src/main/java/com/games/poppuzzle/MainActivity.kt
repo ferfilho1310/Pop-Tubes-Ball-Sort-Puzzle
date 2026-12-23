@@ -1,6 +1,10 @@
 package com.games.poppuzzle
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -14,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,6 +26,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.billing.RemoveAdsState
 import com.games.poppuzzle.cloud.CloudState
+import com.games.poppuzzle.daily.DayClock
+import com.games.poppuzzle.data.PlayerStats
+import com.games.poppuzzle.reminders.Reminders
 import com.games.poppuzzle.observability.FirebaseObservability
 import com.games.poppuzzle.ui.game.GameScreen
 import com.games.poppuzzle.ui.game.GameViewModel
@@ -38,6 +46,9 @@ class MainActivity : ComponentActivity() {
         val rewardedAds = container.rewardedAds
         container.music.setEnabled(container.progress.music)
         container.adsConsent.gather(this) { container.onAdsReady() }
+        if (savedInstanceState == null && intent.getBooleanExtra(Reminders.EXTRA_FROM_NOTIFICATION, false)) {
+            container.analytics.log("notification_open")
+        }
         setContent {
             PopTubesTheme {
                 PopTubesRoot(
@@ -54,6 +65,10 @@ class MainActivity : ComponentActivity() {
                         else container.cloud.sync(this@MainActivity, vm::currentSave, vm::applyCloudSave)
                     },
                     onCloudSave = { vm -> container.cloud.save(this@MainActivity, vm.currentSave()) },
+                    onUnlockAchievements = { vm -> container.cloud.unlock(this@MainActivity, vm.achievementsReached()) },
+                    onShowAchievements = { container.cloud.showAchievements(this@MainActivity) }
+                        .takeIf { container.cloud.hasAchievements },
+                    stats = container.stats,
                 )
             }
         }
@@ -63,6 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         (application as PopTubesApp).container.music.onAppVisible()
+        Reminders.cancel(this) // está jogando: sem lembrete
     }
 
     // Compras feitas fora do app (ou reembolsos) aparecem ao voltar para o jogo.
@@ -73,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         (application as PopTubesApp).container.music.onAppHidden()
+        Reminders.schedule(this) // 1, 3 e 7 dias depois, entre 9h e 21h
         super.onStop()
     }
 }
@@ -90,6 +107,9 @@ private fun PopTubesRoot(
     /** manual = botão "Entrar no Play Games"; senão login silencioso ao abrir. */
     onCloudSync: (GameViewModel, manual: Boolean) -> Unit,
     onCloudSave: (GameViewModel) -> Unit,
+    onUnlockAchievements: (GameViewModel) -> Unit,
+    onShowAchievements: (() -> Unit)?,
+    stats: PlayerStats,
 ) {
     val vm: GameViewModel = viewModel(factory = GameViewModel.Factory)
     val state by vm.state.collectAsState()
@@ -97,10 +117,29 @@ private fun PopTubesRoot(
     val cloudState by cloud.collectAsState()
     // Ao abrir: login silencioso do Play Games e restauração do progresso.
     LaunchedEffect(Unit) { onCloudSync(vm, false) }
-    // A cada fase vencida, grava o progresso na nuvem.
-    LaunchedEffect(state.isWon, state.levelNumber) { if (state.isWon) onCloudSave(vm) }
+    // A cada fase vencida: grava na nuvem e desbloqueia conquistas novas.
+    LaunchedEffect(state.isWon, state.levelNumber, state.dailyDay) {
+        if (state.isWon) {
+            onCloudSave(vm)
+            onUnlockAchievements(vm)
+        }
+    }
+    // Ao conectar no Play Games, desbloqueia o que já foi alcançado antes (inclusive vindo da nuvem).
+    LaunchedEffect(cloudState) { if (cloudState == CloudState.Synced) onUnlockAchievements(vm) }
+
+    val today = remember { DayClock.today() }
+
     val showPrivacyOptions by privacyOptionsRequired.collectAsState()
     var inGame by rememberSaveable { mutableStateOf(false) }
+
+    // Permissão de notificação (Android 13+): pedida uma vez, na tela inicial, depois de 3 fases vencidas.
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(vm.savedLevel, inGame) {
+        if (Build.VERSION.SDK_INT >= 33 && !inGame && vm.savedLevel >= 4 && !stats.notificationPermissionAsked) {
+            stats.notificationPermissionAsked = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Box(
         Modifier
@@ -117,7 +156,9 @@ private fun PopTubesRoot(
                 onUndo = vm::undo,
                 onRestart = vm::restart,
                 onNextLevel = {
-                    if (vm.shouldShowInterstitial()) {
+                    if (state.isDaily) {
+                        inGame = false // desafio diário vencido: volta ao início
+                    } else if (vm.shouldShowInterstitial()) {
                         onInterstitialRequest {
                             vm.onInterstitialShown()
                             vm.nextLevel()
@@ -149,6 +190,13 @@ private fun PopTubesRoot(
                 onRemoveAds = onRemoveAds,
                 cloud = cloudState,
                 onCloudSignIn = { onCloudSync(vm, true) },
+                dailyDone = vm.isDailyDoneToday(today),
+                dailyStreak = vm.dailyStreak(today),
+                onDaily = {
+                    vm.startDaily(today)
+                    inGame = true
+                },
+                onAchievements = onShowAchievements.takeIf { cloudState == CloudState.Synced },
             )
         }
     }

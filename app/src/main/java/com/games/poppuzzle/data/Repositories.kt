@@ -52,3 +52,30 @@ class SharedPrefsProgressStore(context: Context) : ProgressStore {
         const val KEY_HAPTICS = "haptics"
     }
 }
+
+/** [PlayerStats] em SharedPreferences (arquivo separado do progresso). */
+class SharedPrefsPlayerStats(context: Context) : PlayerStats {
+    private val prefs = context.applicationContext.getSharedPreferences("stats", Context.MODE_PRIVATE)
+
+    override var challengeWins: Int
+        get() = prefs.getInt("challenge_wins", 0)
+        set(value) = prefs.edit().putInt("challenge_wins", value).apply()
+    override var threeStarWins: Int
+        get() = prefs.getInt("three_star_wins", 0)
+        set(value) = prefs.edit().putInt("three_star_wins", value).apply()
+    override var dailyLastDay: Long
+        get() = prefs.getLong("daily_last_day", -1)
+        set(value) = prefs.edit().putLong("daily_last_day", value).apply()
+    override var dailyStreak: Int
+        get() = prefs.getInt("daily_streak", 0)
+        set(value) = prefs.edit().putInt("daily_streak", value).apply()
+    override var dailyBestStreak: Int
+        get() = prefs.getInt("daily_best_streak", 0)
+        set(value) = prefs.edit().putInt("daily_best_streak", value).apply()
+    override var dailyCompletions: Int
+        get() = prefs.getInt("daily_completions", 0)
+        set(value) = prefs.edit().putInt("daily_completions", value).apply()
+    override var notificationPermissionAsked: Boolean
+        get() = prefs.getBoolean("notification_permission_asked", false)
+        set(value) = prefs.edit().putBoolean("notification_permission_asked", value).apply()
+}

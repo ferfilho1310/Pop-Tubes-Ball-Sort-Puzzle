@@ -52,6 +52,19 @@ class GameEvents(private val logger: AnalyticsLogger) {
     fun rewardEarned(type: RewardType, level: Int) =
         logger.log("reward_earned", mapOf("reward_type" to type.name.lowercase(), LEVEL to level.toLong()))
 
+    fun dailyStart(day: Long, streak: Int) =
+        logger.log("daily_start", mapOf("day" to day, "streak" to streak.toLong()))
+
+    /** Desafio diário vencido. Sequências de 3 e 7 dias viram eventos próprios (bons para conversão). */
+    fun dailyComplete(day: Long, moves: Int, stars: Int, streak: Int) {
+        logger.log(
+            "daily_complete",
+            mapOf("day" to day, "moves" to moves.toLong(), "stars" to stars.toLong(), "streak" to streak.toLong()),
+        )
+        logger.setUserProperty("daily_streak", streakBucket(streak))
+        if (streak == 3 || streak == 7) logger.log("daily_streak_$streak")
+    }
+
     fun setting(name: String, enabled: Boolean) =
         logger.log("setting_changed", mapOf("setting" to name, "enabled" to enabled.flag()))
 
@@ -77,6 +90,13 @@ class GameEvents(private val logger: AnalyticsLogger) {
             level < 500 -> "250-499"
             level < 1000 -> "500-999"
             else -> "1000+"
+        }
+
+        fun streakBucket(streak: Int): String = when {
+            streak <= 1 -> "1"
+            streak < 7 -> "2-6"
+            streak < 30 -> "7-29"
+            else -> "30+"
         }
 
         private fun Boolean.flag() = if (this) 1L else 0L

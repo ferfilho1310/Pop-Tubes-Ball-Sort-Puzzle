@@ -94,6 +94,8 @@ private fun HomeOwnedPreview() = PreviewFrame {
         onMusicChange = {},
         removeAds = RemoveAdsState.Owned,
         cloud = CloudState.Synced,
+        dailyStreak = 5,
+        onAchievements = {},
     )
 }
 

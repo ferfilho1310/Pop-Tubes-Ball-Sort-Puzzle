@@ -10,13 +10,19 @@ import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.analytics.AnalyticsLogger
 import com.games.poppuzzle.cloud.SaveData
 import com.games.poppuzzle.data.LevelSource
+import com.games.poppuzzle.data.PlayerStats
 import com.games.poppuzzle.data.ProgressStore
 import kotlinx.coroutines.flow.StateFlow
 
 /** Mantém a partida viva em rotações de tela e repassa tudo ao [GameController]. */
-class GameViewModel(levels: LevelSource, progress: ProgressStore, analytics: AnalyticsLogger) : ViewModel() {
+class GameViewModel(
+    levels: LevelSource,
+    progress: ProgressStore,
+    analytics: AnalyticsLogger,
+    stats: PlayerStats,
+) : ViewModel() {
 
-    private val controller = GameController(levels, progress, InterstitialPolicy(), analytics)
+    private val controller = GameController(levels, progress, InterstitialPolicy(), analytics, stats)
 
     val state: StateFlow<GameUiState> = controller.state
     val savedLevel: Int get() = controller.savedLevel
@@ -34,12 +40,16 @@ class GameViewModel(levels: LevelSource, progress: ProgressStore, analytics: Ana
     fun setMusic(enabled: Boolean) = controller.setMusic(enabled)
     fun currentSave() = controller.currentSave()
     fun applyCloudSave(cloud: SaveData?) = controller.applyCloudSave(cloud)
+    fun startDaily(today: Long) = controller.startDaily(today)
+    fun isDailyDoneToday(today: Long) = controller.isDailyDoneToday(today)
+    fun dailyStreak(today: Long) = controller.dailyStreak(today)
+    fun achievementsReached() = controller.achievementsReached()
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PopTubesApp
-                GameViewModel(app.container.levels, app.container.progress, app.container.analytics)
+                GameViewModel(app.container.levels, app.container.progress, app.container.analytics, app.container.stats)
             }
         }
     }

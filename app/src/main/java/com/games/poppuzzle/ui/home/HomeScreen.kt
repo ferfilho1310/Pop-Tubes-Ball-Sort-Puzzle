@@ -51,6 +51,10 @@ fun HomeScreen(
     onRemoveAds: () -> Unit = {},
     cloud: CloudState = CloudState.Disabled,
     onCloudSignIn: () -> Unit = {},
+    dailyDone: Boolean = false,
+    dailyStreak: Int = 0,
+    onDaily: () -> Unit = {},
+    onAchievements: (() -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxSize().padding(24.dp),
@@ -82,9 +86,16 @@ fun HomeScreen(
                 fontWeight = FontWeight.Bold,
             )
         }
+        Spacer(Modifier.height(16.dp))
+        DailyButton(dailyDone, dailyStreak, onDaily)
         Spacer(Modifier.height(12.dp))
         RemoveAdsRow(removeAds, onRemoveAds)
         CloudRow(cloud, onCloudSignIn)
+        if (onAchievements != null) {
+            TextButton(onClick = onAchievements) {
+                Text(stringResource(R.string.achievements_button), color = Color.White)
+            }
+        }
         Spacer(Modifier.height(28.dp))
         SettingRow(stringResource(R.string.setting_color_blind), colorBlind, onColorBlindChange)
         SettingRow(stringResource(R.string.setting_music), music, onMusicChange)
@@ -136,5 +147,25 @@ private fun CloudRow(state: CloudState, onSignIn: () -> Unit) {
         }
         CloudState.Syncing -> Text(stringResource(R.string.cloud_syncing), color = muted, fontSize = 14.sp)
         CloudState.Synced -> Text(stringResource(R.string.cloud_synced), color = muted, fontSize = 14.sp)
+    }
+}
+
+/** Desafio diário: botão com a sequência atual, ou aviso de que já foi feito hoje. */
+@Composable
+private fun DailyButton(done: Boolean, streak: Int, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = !done,
+        shape = RoundedCornerShape(24.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFB74D), contentColor = Color(0xFF3A2400)),
+        modifier = Modifier.widthIn(min = 240.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.daily_button), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            when {
+                done -> Text(stringResource(R.string.daily_done), fontSize = 13.sp)
+                streak > 0 -> Text(stringResource(R.string.daily_streak, streak), fontSize = 13.sp)
+            }
+        }
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  IDs das conquistas do Play Games. Crie as 10 conquistas na Play Console (Play Games Services >
+  Conquistas) e cole o ID de cada uma (CgkI...) aqui. Vazio = conquista ignorada pelo app.
+  Dica: a Play Console exporta um games-ids.xml; copie só os valores para as chaves abaixo.
+-->
+<resources>
+    <string name="achievement_level_10" translatable="false"></string>
+    <string name="achievement_level_50" translatable="false"></string>
+    <string name="achievement_level_100" translatable="false"></string>
+    <string name="achievement_level_500" translatable="false"></string>
+    <string name="achievement_level_1000" translatable="false"></string>
+    <string name="achievement_challenge_10" translatable="false"></string>
+    <string name="achievement_three_stars_50" translatable="false"></string>
+    <string name="achievement_daily_first" translatable="false"></string>
+    <string name="achievement_daily_streak_7" translatable="false"></string>
+    <string name="achievement_daily_streak_30" translatable="false"></string>
+</resources>

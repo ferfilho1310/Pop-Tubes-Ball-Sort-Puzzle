@@ -2,6 +2,7 @@ package com.games.poppuzzle.cloud
 
 import android.app.Activity
 import android.app.Application
+import com.games.poppuzzle.achievements.Achievement
 import com.games.poppuzzle.observability.Diagnostics
 import com.google.android.gms.games.PlayGames
 import com.google.android.gms.games.PlayGamesSdk
@@ -22,6 +23,13 @@ interface CloudSave {
     /** Login pelo botão (quando o jogador recusou ou não tinha conta do Play Games). */
     fun signIn(activity: Activity, current: () -> SaveData, apply: (SaveData?) -> SaveData)
     fun save(activity: Activity, data: SaveData)
+
+    /** Há conquistas configuradas (IDs em res/values/games_achievements.xml)? */
+    val hasAchievements: Boolean get() = false
+    /** Desbloqueia as conquistas alcançadas (as já desbloqueadas são ignoradas pelo Play Games). */
+    fun unlock(activity: Activity, achievements: Set<Achievement>) = Unit
+    /** Abre a tela de conquistas do Play Games. */
+    fun showAchievements(activity: Activity) = Unit
 }
 
 class NoCloudSave(initial: CloudState = CloudState.Disabled) : CloudSave {
@@ -37,7 +45,7 @@ class NoCloudSave(initial: CloudState = CloudState.Disabled) : CloudSave {
  * ativado na configuração do Play Games na Play Console.
  * Conflitos entre aparelhos: RESOLUTION_POLICY_HIGHEST_PROGRESS (vence o maior progressValue = fase).
  */
-class PlayGamesCloud(app: Application) : CloudSave {
+class PlayGamesCloud(private val app: Application) : CloudSave {
 
     private val _state = MutableStateFlow(CloudState.SignedOut)
     override val state: StateFlow<CloudState> = _state.asStateFlow()
@@ -108,7 +116,34 @@ class PlayGamesCloud(app: Application) : CloudSave {
             .addOnFailureListener { error -> Diagnostics.log("cloud: abrir p/ gravar falhou ${error.message}") }
     }
 
+    // ---- Conquistas --------------------------------------------------------------------
+
+    private val achievementIds: Map<Achievement, String> = Achievement.entries.mapNotNull { a ->
+        val res = app.resources.getIdentifier(a.resName, "string", app.packageName)
+        val id = if (res == 0) "" else app.getString(res)
+        if (id.isBlank()) null else a to id
+    }.toMap()
+    private val unlockedThisSession = mutableSetOf<Achievement>()
+
+    override val hasAchievements: Boolean get() = achievementIds.isNotEmpty()
+
+    override fun unlock(activity: Activity, achievements: Set<Achievement>) {
+        if (_state.value != CloudState.Synced && _state.value != CloudState.Syncing) return
+        val client = PlayGames.getAchievementsClient(activity)
+        for (a in achievements) {
+            val id = achievementIds[a] ?: continue
+            if (unlockedThisSession.add(a)) client.unlock(id)
+        }
+    }
+
+    override fun showAchievements(activity: Activity) {
+        PlayGames.getAchievementsClient(activity).achievementsIntent
+            .addOnSuccessListener { intent -> activity.startActivityForResult(intent, RC_ACHIEVEMENTS) }
+            .addOnFailureListener { error -> Diagnostics.log("cloud: conquistas ${error.message}") }
+    }
+
     private companion object {
         const val SNAPSHOT = "progress"
+        const val RC_ACHIEVEMENTS = 9003
     }
 }

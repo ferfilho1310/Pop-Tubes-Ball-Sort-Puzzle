@@ -5,7 +5,11 @@ import com.games.poppuzzle.ads.RewardType
 import com.games.poppuzzle.analytics.AnalyticsLogger
 import com.games.poppuzzle.analytics.GameEvents
 import com.games.poppuzzle.analytics.NoAnalytics
+import com.games.poppuzzle.achievements.Achievement
 import com.games.poppuzzle.cloud.SaveData
+import com.games.poppuzzle.daily.DailyChallenge
+import com.games.poppuzzle.data.InMemoryStats
+import com.games.poppuzzle.data.PlayerStats
 import com.games.poppuzzle.core.Board
 import com.games.poppuzzle.core.GameSession
 import com.games.poppuzzle.core.REWARDED_UNDOS
@@ -44,7 +48,13 @@ data class GameUiState(
     val colorBlind: Boolean = false,
     val haptics: Boolean = true,
     val music: Boolean = true,
-)
+    /** Dia do desafio diário em jogo; null = fase normal. */
+    val dailyDay: Long? = null,
+    /** Sequência do desafio diário depois de vencê-lo (para a tela de vitória). */
+    val dailyStreak: Int = 0,
+) {
+    val isDaily: Boolean get() = dailyDay != null
+}
 
 /**
  * Toda a lógica da tela de jogo, sem dependência de Android, para ser testada com JUnit.
@@ -55,6 +65,7 @@ class GameController(
     private val progress: ProgressStore,
     private val interstitials: InterstitialPolicy = InterstitialPolicy(),
     analytics: AnalyticsLogger = NoAnalytics,
+    private val stats: PlayerStats = InMemoryStats(),
 ) {
     private val events = GameEvents(analytics)
     private var startLogged = -1
@@ -87,7 +98,7 @@ class GameController(
     /** Botão Jogar: continua a fase em andamento ou abre a fase salva. */
     fun play() {
         val current = _state.value
-        if (current.levelNumber == progress.currentLevel && !current.isWon) {
+        if (!current.isDaily && current.levelNumber == progress.currentLevel && !current.isWon) {
             logStartOnce(current.levelNumber, current.isChallenge)
             return
         }
@@ -99,8 +110,20 @@ class GameController(
         logStartOnce(number, _state.value.isChallenge)
     }
 
+    /** Abre o desafio diário de [today] (ver [DailyChallenge]). Não mexe na fase salva. */
+    fun startDaily(today: Long) {
+        loadLevel(DailyChallenge.levelFor(today), dailyDay = today)
+        events.dailyStart(today, DailyChallenge.currentStreak(stats, today))
+    }
+
+    fun isDailyDoneToday(today: Long) = DailyChallenge.isDoneToday(stats, today)
+    fun dailyStreak(today: Long) = DailyChallenge.currentStreak(stats, today)
+
+    /** Conquistas já alcançadas (o Play Games ignora as que já estavam desbloqueadas). */
+    fun achievementsReached(): Set<Achievement> = Achievement.reached(progress.currentLevel - 1, stats)
+
     /** Monta o tabuleiro da fase sem registrar "level_start" (usado ao restaurar da nuvem). */
-    private fun loadLevel(number: Int) {
+    private fun loadLevel(number: Int, dailyDay: Long? = null) {
         val level = levels.level(number)
         session = GameSession(level.board)
         _state.value = _state.value.copy(
@@ -113,6 +136,8 @@ class GameController(
             lastMove = null,
             invalidTap = null,
             completedTube = null,
+            dailyDay = dailyDay,
+            dailyStreak = 0,
         ).withSession(session)
         startLogged = -1
     }
@@ -145,7 +170,16 @@ class GameController(
                 if (color != null && session.move(selected, index)) {
                     val destination = session.board.tubes[index]
                     val won = session.isWon
+                    var dailyStreak = 0
+                    val stars = starsFor(session.moveCount, current.par)
                     if (won) {
+                        if (stars == 3) stats.threeStarWins += 1
+                    }
+                    if (won && current.dailyDay != null) {
+                        dailyStreak = DailyChallenge.complete(stats, current.dailyDay)
+                        events.dailyComplete(current.dailyDay, session.moveCount, stars, dailyStreak)
+                    } else if (won) {
+                        if (current.isChallenge) stats.challengeWins += 1
                         val firstClear = current.levelNumber >= progress.currentLevel
                         progress.currentLevel = maxOf(progress.currentLevel, current.levelNumber + 1)
                         interstitials.onLevelCompleted()
@@ -160,7 +194,8 @@ class GameController(
                         lastMove = MoveEvent(++eventId, selected, index, color),
                         completedTube = if (destination.isComplete) TubeEvent(++eventId, index) else current.completedTube,
                         isWon = won,
-                        stars = if (won) starsFor(session.moveCount, current.par) else 0,
+                        stars = if (won) stars else 0,
+                        dailyStreak = dailyStreak,
                     ).withSession(session)
                 } else {
                     _state.value = current.copy(invalidTap = TubeEvent(++eventId, index))
@@ -203,11 +238,22 @@ class GameController(
     /** Ao tocar em "Próxima fase": mostrar o intersticial antes? (regra em [InterstitialPolicy]) */
     fun shouldShowInterstitial(): Boolean {
         val current = _state.value
-        return current.isWon && !progress.adsRemoved && interstitials.shouldShow(current.levelNumber)
+        return current.isWon && !current.isDaily && !progress.adsRemoved && interstitials.shouldShow(current.levelNumber)
     }
 
     /** O que vai para a nuvem do Play Games. */
-    fun currentSave() = SaveData(progress.currentLevel, progress.colorBlind, progress.haptics, progress.music)
+    fun currentSave() = SaveData(
+        level = progress.currentLevel,
+        colorBlind = progress.colorBlind,
+        haptics = progress.haptics,
+        music = progress.music,
+        challengeWins = stats.challengeWins,
+        threeStarWins = stats.threeStarWins,
+        dailyLastDay = stats.dailyLastDay,
+        dailyStreak = stats.dailyStreak,
+        dailyBestStreak = stats.dailyBestStreak,
+        dailyCompletions = stats.dailyCompletions,
+    )
 
     /**
      * Aplica o salvamento da nuvem se ele estiver mais à frente ([SaveData.merge]).
@@ -222,8 +268,14 @@ class GameController(
         progress.colorBlind = merged.colorBlind
         progress.haptics = merged.haptics
         progress.music = merged.music
+        stats.challengeWins = merged.challengeWins
+        stats.threeStarWins = merged.threeStarWins
+        stats.dailyLastDay = merged.dailyLastDay
+        stats.dailyStreak = merged.dailyStreak
+        stats.dailyBestStreak = merged.dailyBestStreak
+        stats.dailyCompletions = merged.dailyCompletions
         _state.value = _state.value.copy(colorBlind = merged.colorBlind, haptics = merged.haptics, music = merged.music)
-        if (_state.value.levelNumber < merged.level) loadLevel(merged.level)
+        if (!_state.value.isDaily && _state.value.levelNumber < merged.level) loadLevel(merged.level)
         return merged
     }
 
@@ -254,7 +306,7 @@ class GameController(
         canUndo = s.canUndo,
         hasHistory = s.hasHistory,
         extraTubeAvailable = !s.extraTubeUsed && !s.isWon,
-        canSkip = s.canSkip && !s.isWon,
+        canSkip = s.canSkip && !s.isWon && dailyDay == null,
         isStuck = s.isStuck,
     )
 

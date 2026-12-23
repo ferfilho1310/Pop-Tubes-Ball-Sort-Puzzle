@@ -9,7 +9,11 @@ class SaveDataTest {
 
     @Test
     fun encodeDecodeRoundTrip() {
-        assertEquals("v=1;level=42;colorBlind=1;haptics=0;music=1", sample.encode())
+        assertEquals(
+            "v=1;level=42;colorBlind=1;haptics=0;music=1;challengeWins=0;threeStarWins=0;" +
+                "dailyLastDay=-1;dailyStreak=0;dailyBest=0;dailyCount=0",
+            sample.encode(),
+        )
         assertEquals(sample, SaveData.decode(sample.encode()))
     }
 

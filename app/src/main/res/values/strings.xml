@@ -32,4 +32,19 @@
     <string name="cloud_syncing">Syncing with Play Games…</string>
     <string name="cloud_synced">☁ Progress saved on Play Games</string>
     <string name="cloud_error">Couldn\'t reach Play Games. Tap to try again.</string>
+
+    <string name="daily_button">📅 Daily challenge</string>
+    <string name="daily_streak">🔥 %1$d-day streak</string>
+    <string name="daily_done">✓ Done today · come back tomorrow</string>
+    <string name="daily_title">Daily challenge</string>
+    <string name="daily_win_streak">🔥 %1$d-day streak!</string>
+    <string name="daily_back_home">Back to start</string>
+    <string name="achievements_button">🏆 Achievements</string>
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_streak_title">🔥 Keep your %1$d-day streak!</string>
+    <string name="reminder_streak_text">Today\'s daily challenge is waiting for you.</string>
+    <string name="reminder_daily_title">📅 A new daily challenge is here</string>
+    <string name="reminder_daily_text">One special puzzle a day. Can you solve today\'s?</string>
+    <string name="reminder_level_title">Level %1$d is waiting for you</string>
+    <string name="reminder_level_text">Sort the colors and relax for a few minutes.</string>
 </resources>
