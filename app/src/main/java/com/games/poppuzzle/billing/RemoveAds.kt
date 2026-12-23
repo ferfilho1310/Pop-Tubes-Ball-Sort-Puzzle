@@ -149,7 +149,7 @@ class PlayRemoveAdsBilling(
     }
 
     private fun handle(purchases: List<Purchase>, fromQuery: Boolean) {
-        val mine = purchases.filter { PRODUCT_ID in it.products }
+        val mine = purchases.filter { p -> p.productsList.any { it.productId == PRODUCT_ID } }
         val purchased = mine.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }
         when {
             purchased != null -> {
